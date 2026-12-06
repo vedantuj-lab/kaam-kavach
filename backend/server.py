@@ -12,7 +12,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
-from lib.db import client, ensure_indexes  # noqa: E402
+from lib.db import client, db, ensure_indexes  # noqa: E402
 
 try:  # launched as `backend.server` (the default)
     from backend.clerk_auth import clerk_router
@@ -25,6 +25,9 @@ from routers import account, assistant, documents, ledger  # noqa: E402
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.index_task = asyncio.create_task(ensure_indexes())
+    # Extraction tasks live in memory; any document left 'processing' by a restart can be retried.
+    await db.documents.update_many({"status": "processing"}, {"$set": {
+        "status": "failed", "error": "Extraction was interrupted. Please retry."}})
     yield
     app.state.index_task.cancel()
     with suppress(asyncio.CancelledError):

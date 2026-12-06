@@ -1,6 +1,10 @@
 """Fictional, clearly-labelled sample workspace. Stored with workspace="sample" and
 is_sample=True so it can never mix with a worker's genuine records."""
 
+import asyncio
+
+from pymongo.errors import DuplicateKeyError
+
 from lib.db import db
 from models.schemas import FieldConfidence, Notification, WorkRecord, new_id, now_utc
 
@@ -26,6 +30,15 @@ SAMPLE_ROWS = [
 async def ensure_sample(user_id: str) -> None:
     scope = {"user_id": user_id, "workspace": "sample"}
     if await db.documents.count_documents(scope, limit=1):
+        return
+    # Atomic claim: concurrent first requests (dashboard + notifications) must seed only once.
+    try:
+        await db.sample_seeds.insert_one({"user_id": user_id, "seeded_at": now_utc()})
+    except DuplicateKeyError:
+        for _ in range(20):  # another request is seeding — wait briefly so we don't show partial data
+            if await db.records.count_documents(scope) >= len(SAMPLE_ROWS):
+                return
+            await asyncio.sleep(0.15)
         return
     doc_ids = []
     for filename, platform in SAMPLE_DOCS:
@@ -70,4 +83,5 @@ async def reset_sample(user_id: str) -> None:
     scope = {"user_id": user_id, "workspace": "sample"}
     for col in ("documents", "records", "notifications", "discrepancy_reviews", "chat_messages"):
         await db[col].delete_many(scope)
+    await db.sample_seeds.delete_one({"user_id": user_id})
     await ensure_sample(user_id)

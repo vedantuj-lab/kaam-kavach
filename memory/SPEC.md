@@ -20,6 +20,7 @@ Tagline: Your Work. Your Records. Your Rights. AI-powered personal work-record p
 - Earnings = gross + incentives − deductions. Discrepancies computed live (lib/recon.py): earnings_difference (|earnings − net_payout| ≥ ₹1), possible_duplicate (same platform+period+payout), possible_missing_record (month gaps per platform). Neutral language.
 - Officially Verified is never set by the app.
 - Extraction: POST /api/documents (multipart) → background Gemini (gemini-3-flash-preview via EMERGENT_LLM_KEY) → records AI Extracted → worker reviews in ReviewSheet → POST /documents/{id}/confirm.
+- Upload/retry blocked (403) if profile consent_ai_processing is false. Docs left 'processing' by a restart are marked failed (retryable) at startup. Sample seeding guarded by unique `sample_seeds.user_id`.
 - Passport: GET /api/passport.pdf?ws&fy (reportlab, disclaimer).
 - Assistant: POST /api/assistant/chat (SSE), context = worker's records with [R#]/[D#] refs.
 - Privacy: /api/privacy/summary, /privacy/export (JSON), DELETE /privacy/all, DELETE /documents/{id}; POST /sample/reset.

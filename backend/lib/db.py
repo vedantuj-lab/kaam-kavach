@@ -27,6 +27,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "chat_messages": [IndexModel([("user_id", ASCENDING), ("workspace", ASCENDING), ("created_at", ASCENDING)], name="owner_ws")],
     "discrepancy_reviews": [IndexModel([("user_id", ASCENDING), ("workspace", ASCENDING), ("discrepancy_id", ASCENDING)], name="owner_ws_d")],
     "profiles": [IndexModel([("user_id", ASCENDING)], name="user", unique=True)],
+    "sample_seeds": [IndexModel([("user_id", ASCENDING)], name="user", unique=True)],
 }
 
 

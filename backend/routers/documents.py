@@ -57,6 +57,9 @@ async def _run_extraction(doc: dict, data: bytes) -> None:
     scope = {"user_id": doc["user_id"], "workspace": doc["workspace"]}
     try:
         result = await asyncio.wait_for(extract_document(data, doc["mime_type"], doc["filename"]), timeout=150)
+        # The worker may have deleted the document while Gemini was reading it.
+        if not await db.documents.find_one({"id": doc["id"], **scope}, {"_id": 1}):
+            return
         recs = []
         for r in result.get("records") or []:
             if not r.get("period_start"):
@@ -105,6 +108,9 @@ def _start(doc: dict, data: bytes) -> None:
 async def upload_document(file: UploadFile = File(...), ctx: Ctx = Depends(get_ctx)):
     if ctx.ws == "sample":
         raise HTTPException(400, "Uploads are disabled in the sample workspace. Switch to My Records.")
+    prof = await db.profiles.find_one({"user_id": ctx.user_id}, {"consent_ai_processing": 1})
+    if prof and prof.get("consent_ai_processing") is False:
+        raise HTTPException(403, "AI processing consent is turned off in your Profile. Turn it on to upload documents for extraction.")
     mime = _mime(file)
     if mime not in ALLOWED:
         raise HTTPException(415, "Only PDF, JPG, PNG and CSV files are supported.")
@@ -164,6 +170,9 @@ async def retry_extraction(doc_id: str, ctx: Ctx = Depends(get_ctx)):
         raise HTTPException(400, "No stored file to re-process")
     if d["status"] == "processing":
         raise HTTPException(409, "Extraction already running")
+    prof = await db.profiles.find_one({"user_id": ctx.user_id}, {"consent_ai_processing": 1})
+    if prof and prof.get("consent_ai_processing") is False:
+        raise HTTPException(403, "AI processing consent is turned off in your Profile.")
     await db.records.delete_many({"document_id": doc_id, **ctx.scope, "status": "ai_extracted"})
     stream = await fs.open_download_stream(ObjectId(d["file_id"]))
     data = await stream.read()

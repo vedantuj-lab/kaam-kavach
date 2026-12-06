@@ -85,6 +85,11 @@ export default function Dashboard() {
               </ul>
             </div>
           ) : <Skeleton className="h-48" />}
+          {data && (
+            <p className="mt-4 border-t pt-3 text-[11px] leading-relaxed text-stone-400" data-testid="completeness-note">
+              {tr("This score reflects how complete your documentation is — it is not a work-performance score or a government eligibility score.")}
+            </p>
+          )}
         </Panel>
 
         <Panel title={tr("Discrepancy alerts")} testId="discrepancy-alerts-panel" className="lg:col-span-2" action={<Link to="/app/reconciliation" className="text-xs font-semibold text-emerald-600 hover:underline" data-testid="alerts-view-all">{t("viewAll")}</Link>}>

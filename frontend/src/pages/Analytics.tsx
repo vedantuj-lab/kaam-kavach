@@ -76,6 +76,29 @@ export default function Analytics() {
           {tr(`${data.excluded_duplicates} possible duplicate record(s) are counted only once until you review them in Reconciliation.`)}
         </p>
       )}
+      {data && data.record_count > 0 && (
+        <Panel title={tr("Earnings estimate")} testId="forecast-panel" className="border-dashed">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <div className="text-xs font-medium text-stone-500">{tr("Average per recorded month")}</div>
+              <div className="mt-1 font-mono text-xl font-bold text-stone-900" data-testid="forecast-average">{inr(data.forecast.average_monthly)}</div>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-stone-500">{tr("Estimated next month")}</div>
+              <div className="mt-1 font-mono text-xl font-bold text-emerald-700" data-testid="forecast-next-month">{inr(data.forecast.estimated_next_month)}</div>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-stone-500">{tr("Projected financial-year total")}</div>
+              <div className="mt-1 font-mono text-xl font-bold text-stone-900" data-testid="forecast-fy-total">
+                {data.forecast.projected_fy_total != null ? inr(data.forecast.projected_fy_total) : "—"}
+              </div>
+            </div>
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-stone-500" data-testid="forecast-note">
+            {tr(`Based on ${data.forecast.months_with_records} month(s) of your records.`)} {tr(data.forecast.note)}
+          </p>
+        </Panel>
+      )}
       {data && data.record_count === 0 ? (
         <EmptyState testId="analytics-empty" title={tr("No records for this period")} body="Upload and confirm documents to see your earnings analytics." />
       ) : (

@@ -15,6 +15,7 @@ from motor.motor_asyncio import AsyncIOMotorGridFSBucket
 from lib.ai import extract_document
 from lib.ctx import Ctx, clean, get_ctx
 from lib.db import db
+from lib.notify import sync_discrepancy_notifications
 from models.schemas import (ConfirmDocumentBody, DocumentDetail, DocumentOut, FieldConfidence,
                             Notification, WorkRecord, now_utc)
 
@@ -237,6 +238,7 @@ async def confirm_document(doc_id: str, body: ConfirmDocumentBody, ctx: Ctx = De
     await db.records.update_many({"document_id": doc_id, **ctx.scope, "status": "ai_extracted"},
                                  {"$set": {"status": "worker_confirmed", "confirmed_at": now_utc()}})
     await db.documents.update_one({"id": doc_id, **ctx.scope}, {"$set": {"status": "confirmed"}})
+    await sync_discrepancy_notifications(ctx.scope)
     return await get_document(doc_id, ctx)
 
 
@@ -251,4 +253,5 @@ async def delete_document(doc_id: str, ctx: Ctx = Depends(get_ctx)):
             logger.warning("file already gone for %s", doc_id)
     removed = await db.records.delete_many({"document_id": doc_id, **ctx.scope})
     await db.documents.delete_one({"id": doc_id, **ctx.scope})
+    await sync_discrepancy_notifications(ctx.scope)
     return {"deleted": True, "records_removed": removed.deleted_count}

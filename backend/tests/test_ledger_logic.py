@@ -65,11 +65,23 @@ class _Coll:
                 if all(d.get(key) == val for key, val in filt.items() if not key.startswith("$"))]
         return _Cursor(docs)
 
+    async def find_one(self, filt=None, *a, **k):
+        filt = filt or {}
+        for d in self.docs:
+            if all(d.get(key) == val for key, val in filt.items() if not key.startswith("$")):
+                return d
+        return None
+
+    async def insert_one(self, doc):
+        self.docs.append(doc)
+        return {"inserted_id": doc.get("id")}
+
 
 class _FakeDB:
     def __init__(self):
         self.records = _Coll()
         self.discrepancy_reviews = _Coll()
+        self.notifications = _Coll()
 
 
 @pytest.fixture
@@ -169,6 +181,26 @@ async def test_review_status_applied(fake_db):
     assert out2[0].resolution_note == "checked with platform"
 
 
+async def test_unusual_deduction_flagged(fake_db):
+    # deductions 1000 = 25% of 4000 earnings, above the 20% / ₹100 threshold
+    r = rec(deductions=1000, net_payout=3400)
+    out = await compute_discrepancies(SCOPE, [r])
+    deds = [d for d in out if d.type == "unusual_deduction"]
+    assert len(deds) == 1
+    assert deds[0].amount == 1000
+    assert "20%" in deds[0].calculation
+
+
+async def test_unusual_deduction_thresholds(fake_db):
+    # 500 on 4500 = ~11% -> below the 20% ratio threshold
+    assert not [d for d in await compute_discrepancies(SCOPE, [rec(deductions=500)])
+                if d.type == "unusual_deduction"]
+    # 30 on 100 = 30% ratio but below the ₹100 absolute floor -> not flagged
+    small = rec(id="r9", gross_earnings=100, incentives=0, deductions=30, net_payout=70)
+    assert not [d for d in await compute_discrepancies(SCOPE, [small])
+                if d.type == "unusual_deduction"]
+
+
 async def test_review_scoped_to_workspace(fake_db):
     r = rec(net_payout=4000)
     out = await compute_discrepancies(SCOPE, [r])
@@ -209,6 +241,51 @@ def test_build_analytics_excludes_duplicates():
     a = build_analytics(recs, "all", exclude=extras)
     assert a.total_earnings == 4400.0
     assert a.excluded_duplicates == 1
+
+
+def test_forecast_is_estimate_only():
+    recs = [
+        rec(id="r1"),
+        rec(id="r2", period_start="2025-05-01", period_end="2025-05-31"),
+    ]
+    a = build_analytics(recs, "2025-26")
+    f = a.forecast
+    assert f.months_with_records == 2
+    assert f.average_monthly == 4400.0
+    assert f.estimated_next_month == 4400.0
+    assert f.projected_fy_total is not None and f.projected_fy_total >= 8800.0
+    # "all" years has no FY boundary, so no projection
+    a_all = build_analytics(recs, "all")
+    assert a_all.forecast.projected_fy_total is None
+
+
+# ---------- smart notifications ----------
+
+async def test_discrepancy_notifications_dedupe(fake_db, monkeypatch):
+    import lib.notify as notify
+    monkeypatch.setattr(notify, "db", fake_db)
+    fake_db.records.docs.append(rec(net_payout=4000))  # one open earnings_difference
+    first = await notify.sync_discrepancy_notifications(SCOPE)
+    assert first == 1
+    n = fake_db.notifications.docs[0]
+    assert n["kind"] == "warning" and n["link"] == "/app/reconciliation"
+    assert n["ref"] and n["title"]
+    # second run must not duplicate
+    assert await notify.sync_discrepancy_notifications(SCOPE) == 0
+    assert len(fake_db.notifications.docs) == 1
+
+
+async def test_discrepancy_notifications_skip_resolved(fake_db, monkeypatch):
+    import lib.notify as notify
+    monkeypatch.setattr(notify, "db", fake_db)
+    fake_db.records.docs.append(rec(net_payout=4000))
+    out = await compute_discrepancies(SCOPE, fake_db.records.docs)
+    did = out[0].id
+    fake_db.discrepancy_reviews.docs.append(
+        {"discrepancy_id": did, "user_id": "u1", "workspace": "real",
+         "status": "resolved", "note": None})
+    assert await notify.sync_discrepancy_notifications(SCOPE) == 0
+    assert fake_db.notifications.docs == []
 
 
 def test_duplicate_extras_respects_dismissal():

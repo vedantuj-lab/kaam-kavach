@@ -68,6 +68,7 @@ L = {
         "worker": "Worker", "wcols": ["Name", "City / State", "Work type", "Platforms"],
         "summary": "Earnings summary", "scols": ["Total earnings", "Worker-confirmed", "Pending confirmation", "Reported net payouts", "Records"],
         "plat": "Platform-wise earnings & engagement", "pcols": ["Platform", "Earnings", "Confirmed", "Net payout", "Active days", "Tasks"],
+        "monthly": "Monthly earnings summary", "mcols": ["Month", "Earnings", "Net payout", "Days"],
         "eng": "Engagement credits: {d} recorded active days ({c} confirmed) across {p} platform(s).",
         "dup": "Note: {n} possible duplicate record(s) are listed below but counted only once in the totals until reviewed by the worker.",
         "recs": "Engagement records with source references", "rcols": ["Platform", "Period", "Earnings", "Payout", "Days", "Status", "Source"],
@@ -91,6 +92,7 @@ L = {
         "worker": "श्रमिक", "wcols": ["नाम", "शहर / राज्य", "काम का प्रकार", "प्लेटफ़ॉर्म"],
         "summary": "कमाई का सारांश", "scols": ["कुल कमाई", "श्रमिक द्वारा पुष्टि", "पुष्टि बाकी", "दर्ज शुद्ध भुगतान", "रिकॉर्ड"],
         "plat": "प्लेटफ़ॉर्म-वार कमाई और जुड़ाव", "pcols": ["प्लेटफ़ॉर्म", "कमाई", "पुष्टि", "शुद्ध भुगतान", "सक्रिय दिन", "कार्य"],
+        "monthly": "मासिक कमाई सारांश", "mcols": ["महीना", "कमाई", "शुद्ध भुगतान", "दिन"],
         "eng": "जुड़ाव क्रेडिट: {p} प्लेटफ़ॉर्म पर {d} दर्ज सक्रिय दिन ({c} पुष्टि)।",
         "dup": "नोट: {n} संभावित डुप्लिकेट रिकॉर्ड नीचे दिखाए गए हैं, पर श्रमिक की समीक्षा तक कुल में केवल एक बार गिने गए हैं।",
         "recs": "स्रोत संदर्भ सहित जुड़ाव रिकॉर्ड", "rcols": ["प्लेटफ़ॉर्म", "अवधि", "कमाई", "भुगतान", "दिन", "स्थिति", "स्रोत"],
@@ -113,6 +115,7 @@ L = {
         "worker": "कामगार", "wcols": ["नाव", "शहर / राज्य", "कामाचा प्रकार", "प्लॅटफॉर्म"],
         "summary": "कमाईचा सारांश", "scols": ["एकूण कमाई", "कामगाराने पुष्टी केलेली", "पुष्टी बाकी", "नमूद निव्वळ देयके", "नोंदी"],
         "plat": "प्लॅटफॉर्मनिहाय कमाई आणि सहभाग", "pcols": ["प्लॅटफॉर्म", "कमाई", "पुष्टी", "निव्वळ देयक", "सक्रिय दिवस", "कामे"],
+        "monthly": "मासिक कमाई सारांश", "mcols": ["महिना", "कमाई", "निव्वळ देयक", "दिवस"],
         "eng": "सहभाग क्रेडिट: {p} प्लॅटफॉर्मवर {d} नोंदवलेले सक्रिय दिवस ({c} पुष्टी).",
         "dup": "टीप: {n} संभाव्य दुहेरी नोंदी खाली दाखवल्या आहेत, पण कामगाराच्या तपासणीपर्यंत एकूणमध्ये फक्त एकदाच मोजल्या आहेत.",
         "recs": "स्रोत संदर्भांसह सहभाग नोंदी", "rcols": ["प्लॅटफॉर्म", "कालावधी", "कमाई", "देयक", "दिवस", "स्थिती", "स्रोत"],
@@ -197,6 +200,12 @@ def build_passport(profile: dict, records: list[dict], analytics: Analytics, dis
     ]
     if analytics.excluded_duplicates:
         el.append(Paragraph(T["dup"].format(n=analytics.excluded_duplicates), S["b"]))
+    mrows = [[m.month, inr(m.earnings), inr(sum(m.payout_by_platform.values())),
+              str(sum(m.days_by_platform.values()))] for m in analytics.by_month] or [[T["none"], "", "", ""]]
+    el += [
+        Paragraph(T["monthly"], S["h"]),
+        _table([T["mcols"]] + mrows, [40 * mm, 46 * mm, 46 * mm, 46 * mm]),
+    ]
     rows = [[r["platform"], f"{r['period_start']} → {r['period_end']}", inr(earnings_of(r)), inr(r["net_payout"]),
              str(r.get("active_days", 0)), T["status"][r["status"]] + (T["edited"] if r.get("worker_edited") else ""),
              f"{r.get('source_filename') or T['manual']}{(' p.' + str(r['source_page'])) if r.get('source_page') else ''}"]

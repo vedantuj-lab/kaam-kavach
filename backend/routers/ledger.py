@@ -12,6 +12,7 @@ from fastapi.responses import Response
 
 from lib.ctx import Ctx, clean, get_ctx
 from lib.db import db
+from lib.notify import sync_discrepancy_notifications
 from lib.passport import PassportFontError, build_passport
 from lib.recon import (build_analytics, completeness, compute_discrepancies, duplicate_extras, earnings_of, in_fy,
                         load_records)
@@ -52,6 +53,7 @@ async def create_record(body: ManualRecord, ctx: Ctx = Depends(get_ctx)):
     rec = WorkRecord(**ctx.scope, **body.model_dump(exclude_none=True), status="worker_confirmed",
                      confirmed_at=now_utc(), is_sample=ctx.ws == "sample")
     await db.records.insert_one(rec.model_dump())
+    await sync_discrepancy_notifications(ctx.scope)
     return rec
 
 
@@ -73,6 +75,7 @@ async def update_record(rid: str, body: RecordUpdate, ctx: Ctx = Depends(get_ctx
     changes = body.model_dump(exclude_none=True)
     if changes:
         await db.records.update_one({"id": rid, **ctx.scope}, {"$set": {**changes, "worker_edited": True}})
+    await sync_discrepancy_notifications(ctx.scope)
     return await get_record(rid, ctx)
 
 
@@ -82,6 +85,7 @@ async def confirm_record(rid: str, ctx: Ctx = Depends(get_ctx)):
     if r["status"] == "ai_extracted":
         await db.records.update_one({"id": rid, **ctx.scope},
                                     {"$set": {"status": "worker_confirmed", "confirmed_at": now_utc()}})
+    await sync_discrepancy_notifications(ctx.scope)
     return await get_record(rid, ctx)
 
 
@@ -89,6 +93,7 @@ async def confirm_record(rid: str, ctx: Ctx = Depends(get_ctx)):
 async def delete_record(rid: str, ctx: Ctx = Depends(get_ctx)):
     await _rec(ctx, rid)
     await db.records.delete_one({"id": rid, **ctx.scope})
+    await sync_discrepancy_notifications(ctx.scope)
     return {"deleted": True}
 
 
@@ -105,6 +110,7 @@ async def resolve_discrepancy(did: str, body: ResolveBody, ctx: Ctx = Depends(ge
     await db.discrepancy_reviews.update_one(
         {"discrepancy_id": did, **ctx.scope},
         {"$set": {"status": body.status, "note": body.note, "updated_at": now_utc()}}, upsert=True)
+    await sync_discrepancy_notifications(ctx.scope)
     return next(d for d in await compute_discrepancies(ctx.scope) if d.id == did)
 
 

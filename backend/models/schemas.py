@@ -114,7 +114,7 @@ class DocumentDetail(DocumentOut):
 
 class Discrepancy(BaseModel):
     id: str
-    type: Literal["earnings_difference", "possible_duplicate", "possible_missing_record"]
+    type: Literal["earnings_difference", "possible_duplicate", "possible_missing_record", "unusual_deduction"]
     title: str
     platform: str
     period: str
@@ -161,6 +161,15 @@ class EngagementSummary(BaseModel):
     note: str
 
 
+class EarningsForecast(BaseModel):
+    """Estimate-only projection from the worker's own history — never presented as actual earnings."""
+    average_monthly: float
+    estimated_next_month: float
+    projected_fy_total: Optional[float] = None
+    months_with_records: int = 0
+    note: str
+
+
 class Analytics(BaseModel):
     fy: str
     available_fys: list[str]
@@ -173,6 +182,7 @@ class Analytics(BaseModel):
     by_platform: list[PlatformStat]
     by_month: list[MonthStat]
     engagement: EngagementSummary
+    forecast: EarningsForecast
     methodology: list[str]
 
 
@@ -191,6 +201,7 @@ class Notification(BaseModel):
     title: str
     body: str
     link: Optional[str] = None
+    ref: Optional[str] = None  # dedupe key, e.g. a discrepancy id for smart alerts
     read: bool = False
     created_at: datetime = Field(default_factory=now_utc)
 

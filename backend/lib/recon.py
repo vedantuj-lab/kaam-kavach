@@ -5,9 +5,10 @@ import hashlib
 from collections import defaultdict
 from datetime import date
 
+from lib.dates import today_iso
 from lib.db import db
-from models.schemas import (Analytics, CompletenessItem, Discrepancy, EngagementSummary,
-                            MonthStat, PlatformStat)
+from models.schemas import (Analytics, CompletenessItem, Discrepancy, EarningsForecast,
+                            EngagementSummary, MonthStat, PlatformStat)
 
 
 def earnings_of(r: dict) -> float:
@@ -123,9 +124,30 @@ async def compute_discrepancies(scope: dict, records: list[dict] | None = None) 
                     title=f"Possible missing record for {mth}",
                     platform=names[p], period=mth, amount=0,
                     calculation=f"Records exist from {ordered[0]} to {ordered[-1]} but none cover {mth}",
-                    explanation="You may not have worked this month, or the statement has not been uploaded yet. Upload it to complete your record.",
+                    explanation=("A missing statement does not mean you did not work — the document may simply not "
+                                 "have been uploaded yet, or the earnings may be reported under a different period. "
+                                 "Upload it to complete your record."),
                     record_ids=[], sources=[],
                 ))
+
+    # Unusually high deductions: >20% of gross+incentives and at least ₹100, so tiny records don't flag.
+    for r in recs:
+        ded = r.get("deductions", 0)
+        base = r.get("gross_earnings", 0) + r.get("incentives", 0)
+        if ded >= 100 and base > 0 and ded / base > 0.20:
+            pct = round(ded / base * 100)
+            out.append(Discrepancy(
+                id=_key("ded", r["id"], f"{ded:.2f}"), type="unusual_deduction",
+                title=f"Possible unusually high deductions of {inr(ded)}",
+                platform=r["platform"], period=f"{r['period_start']} to {r['period_end']}",
+                amount=ded,
+                calculation=(f"Deductions {inr(ded)} vs earnings {inr(base)} ({pct}%); "
+                             f"threshold is 20% of earnings and at least ₹100"),
+                explanation=("This record shows deductions above our review threshold. Platforms sometimes "
+                             "deduct commissions, penalties or adjustments that are explained elsewhere in the "
+                             "statement. Check the source document — this is not a finding of wrongdoing."),
+                record_ids=[r["id"]], sources=[_src(r)],
+            ))
 
     reviews = {r["discrepancy_id"]: r async for r in db.discrepancy_reviews.find(scope, {"_id": 0})}
     for d in out:
@@ -185,6 +207,23 @@ def build_analytics(recs_all: list[dict], fy: str, exclude: set[str] | None = No
         m_days[mk][r["platform"]] += r.get("active_days", 0)
     total = round(sum(p["earnings"] for p in plat.values()), 2)
     confirmed = round(sum(p["confirmed"] for p in plat.values()), 2)
+    # Estimate-only forecast: mean of months that have records. Clearly labelled as a projection,
+    # never merged into actual earnings totals.
+    monthly_totals = [round(sum(v.values()), 2) for v in months.values()]
+    avg_monthly = round(sum(monthly_totals) / len(monthly_totals), 2) if monthly_totals else 0.0
+    projected_fy = None
+    if fy != "all":
+        try:
+            fy_end = f"{int(fy[:4]) + 1}-03"  # Indian FY ends in March of the following year
+            cur = today_iso()[:7]
+            remaining = [m for m in _months(cur + "-01", fy_end + "-01") if m > cur]
+            projected_fy = round(total + avg_monthly * len(remaining), 2)
+        except (ValueError, IndexError):
+            projected_fy = None
+    forecast = EarningsForecast(
+        average_monthly=avg_monthly, estimated_next_month=avg_monthly,
+        projected_fy_total=projected_fy, months_with_records=len(months),
+        note="Estimate only — the average of your recorded months. It is not actual earnings and not a guarantee.")
     conf_days = sum(r.get("active_days", 0) for r in recs if r["status"] != "ai_extracted")
     return Analytics(
         fy=fy, available_fys=fys, total_earnings=total, confirmed_earnings=confirmed,
@@ -207,6 +246,7 @@ def build_analytics(recs_all: list[dict], fy: str, exclude: set[str] | None = No
             max_days_single_platform=max([p["days"] for p in plat.values()] or [0]),
             note="Engagement credits summarise recorded active days. They are not a determination of eligibility for any scheme.",
         ),
+        forecast=forecast,
         methodology=METHODOLOGY,
     )
 

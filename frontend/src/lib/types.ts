@@ -79,7 +79,7 @@ export interface DocumentDetail extends DocumentOut {
 
 export interface Discrepancy {
   id: string;
-  type: "earnings_difference" | "possible_duplicate" | "possible_missing_record";
+  type: "earnings_difference" | "possible_duplicate" | "possible_missing_record" | "unusual_deduction";
   title: string;
   platform: string;
   period: string;
@@ -121,6 +121,14 @@ export interface EngagementSummary {
   note: string;
 }
 
+export interface EarningsForecast {
+  average_monthly: number;
+  estimated_next_month: number;
+  projected_fy_total: number | null;
+  months_with_records: number;
+  note: string;
+}
+
 export interface Analytics {
   fy: string;
   available_fys: string[];
@@ -133,6 +141,7 @@ export interface Analytics {
   by_platform: PlatformStat[];
   by_month: MonthStat[];
   engagement: EngagementSummary;
+  forecast: EarningsForecast;
   methodology: string[];
 }
 
@@ -151,6 +160,7 @@ export interface AppNotification {
   title: string;
   body: string;
   link: string | null;
+  ref?: string | null;
   read: boolean;
   created_at: string;
 }

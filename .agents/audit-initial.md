@@ -416,3 +416,19 @@ Second-pass audit against the same priority list. Most earlier findings are now 
 - **Assistant context size** is unbounded (up to ~5000 records serialised into the prompt); very large ledgers could hit model context limits. No truncation strategy added.
 - **`build_passport` uses a module-global style dict** shared across concurrent PDF builds; styles are currently language-independent so this is harmless, but it would matter if per-language styles diverge.
 - CORS defaults to `*` origins with credentials enabled (env-overridable via `CORS_ORIGINS`); tighten for production deployments.
+
+---
+
+## Enhancement Pass — 2026-12-06 (second)
+
+Added on top of the existing design, no rebuild:
+
+- **Earnings forecast** — `Analytics.forecast` (`EarningsForecast` schema): average per recorded month, estimated next month, and FY projection (remaining months × average, only when a specific FY is selected). Rendered as a dashed "Earnings estimate" panel on Analytics, explicitly labelled as an estimate in en/hi/mr.
+- **Smart notifications** — `lib/notify.py::sync_discrepancy_notifications` creates one warning notification per *open* discrepancy (deduped via `Notification.ref`), invoked after record/document mutations and discrepancy resolution — never from GET handlers. Covers unusual deductions, missing months, duplicates and payout differences; awaiting-confirmation was already covered by extraction notifications.
+- **Unusual-deduction check** — new `unusual_deduction` discrepancy type: flags deductions ≥ ₹100 that exceed 20% of (gross + incentives), with threshold stated in the calculation. Neutral wording, wired through schema Literal, recon, Reconciliation UI meta/cards, and en/hi/mr phrase patterns (frontend + PDF).
+- **Missing-record wording** — explanation now explicitly states a missing statement does not mean the worker did not work.
+- **Passport PDF** — new "Monthly earnings summary" table (month, earnings, net payout, days) in en/hi/mr.
+- **Completeness score** — dashboard now states it reflects documentation completeness, not performance or eligibility.
+- **Tests** — 5 new cases (20 total): unusual-deduction thresholds, forecast math/projection-null, notification dedupe and resolved-skip.
+
+Already-present items verified, not duplicated: missing-period detection, documentation-completeness score, platform/monthly analytics, mobile-responsive layout, loading/empty/error states.

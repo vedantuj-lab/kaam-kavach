@@ -33,6 +33,14 @@ NOTE = {
 
 # (pattern, hindi, marathi) — mirrors frontend/src/lib/phrases.ts PATTERNS
 PATTERNS = [
+    (r"^Overlapping periods \((\d+) days\)$", r"ओवरलैप होती अवधियाँ (\1 दिन)", r"एकमेकांवर येणारे कालावधी (\1 दिवस)"),
+    (r"^Deductions higher than usual \((\d+)% vs (\d+)%\)$", r"सामान्य से अधिक कटौती (\1% बनाम \2%)", r"नेहमीपेक्षा जास्त वजावट (\1% विरुद्ध \2%)"),
+    (r"^Record (\S+) to (\S+) and record (\S+) to (\S+) share (\d+) days; if they describe the same work, up to (₹\S+) could be counted twice$",
+     r"रिकॉर्ड \1 से \2 और रिकॉर्ड \3 से \4 के \5 दिन साझा हैं; यदि दोनों एक ही काम के हैं, तो \6 तक दो बार गिना जा सकता है",
+     r"नोंद \1 ते \2 आणि नोंद \3 ते \4 मध्ये \5 दिवस सामायिक आहेत; दोन्ही एकाच कामाच्या असल्यास \6 पर्यंत दोनदा मोजले जाऊ शकते"),
+    (r"^Deductions (₹\S+) ÷ \(gross (₹\S+) \+ incentives (₹\S+)\) = ([\d.]+)%; your usual share on this platform is ([\d.]+)% \(median of (\d+) other records\); about (₹\S+) above usual$",
+     r"कटौती \1 ÷ (सकल \2 + प्रोत्साहन \3) = \4%; इस प्लेटफ़ॉर्म पर आपका सामान्य हिस्सा \5% है (\6 अन्य रिकॉर्ड का माध्यिका); सामान्य से लगभग \7 अधिक",
+     r"वजावट \1 ÷ (एकूण \2 + प्रोत्साहन \3) = \4%; या प्लॅटफॉर्मवर तुमचा नेहमीचा हिस्सा \5% आहे (\6 इतर नोंदींचा मध्यक); नेहमीपेक्षा सुमारे \7 जास्त"),
     (r"^Possible earnings difference of (₹[\d,.]+)$", r"\1 का संभावित कमाई अंतर", r"\1 ची संभाव्य कमाई तफावत"),
     (r"^Possible duplicate record \((\d+) copies\)$", r"संभावित डुप्लिकेट रिकॉर्ड (\1 प्रतियाँ)", r"संभाव्य दुहेरी नोंद (\1 प्रती)"),
     (r"^Possible missing record for (\S+)$", r"\1 के लिए संभावित छूटा रिकॉर्ड", r"\1 साठी संभाव्य गहाळ नोंद"),

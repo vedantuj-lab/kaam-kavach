@@ -11,6 +11,7 @@ from fastapi.responses import StreamingResponse
 from lib.ai import assistant_chat, assistant_system
 from lib.ctx import Ctx, clean, get_ctx
 from lib.db import db
+from lib.insights import build_insights
 from lib.recon import build_analytics, compute_discrepancies, duplicate_extras, earnings_of, load_records
 from models.schemas import ChatBody, ChatMessage
 
@@ -43,6 +44,16 @@ async def _context(ctx: Ctx) -> str:
     lines.append("POSSIBLE DISCREPANCIES:")
     for d in disc:
         lines.append(f"- {d.title} | {d.platform} | {d.period} | {d.calculation} | status={d.status} | sources={d.sources}")
+    ins = build_insights(recs, "all", duplicate_extras(disc), disc)
+    lines.append("MONTHLY (programmed; change vs previous month with records):")
+    for x in ins.months:
+        lines.append(f"- {x.month}: earnings={x.earnings} payout={x.net_payout} deductions={x.deductions} "
+                     f"deduction_rate={round(x.deduction_rate * 100, 1) if x.deduction_rate is not None else 'n/a'}% "
+                     f"change={x.change_pct if x.change_pct is not None else 'n/a'}% top={x.top_platform}")
+    if ins.forecast:
+        f = ins.forecast
+        lines.append(f"FORECAST (ESTIMATE ONLY, not a guarantee): {f.month} ≈ {f.estimate} (range {f.low}–{f.high}, "
+                     f"confidence {f.confidence}). {f.method}")
     if not recs:
         lines.append("(No records yet — suggest uploading platform statements in Documents.)")
     return "\n".join(lines)

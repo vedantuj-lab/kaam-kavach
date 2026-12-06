@@ -121,6 +121,61 @@ async def compute_discrepancies(scope: dict, records: list[dict] | None = None) 
                     record_ids=[], sources=[],
                 ))
 
+    # Overlapping periods: same platform, different date ranges that share days (exact duplicates handled above).
+    by_p = defaultdict(list)
+    for r in recs:
+        by_p[r["platform"].strip().lower()].append(r)
+    for items in by_p.values():
+        items = sorted(items, key=lambda r: (r["period_start"], r["period_end"]))
+        for i, a in enumerate(items):
+            for b in items[i + 1:]:
+                if b["period_start"] > a["period_end"]:
+                    break
+                if (a["period_start"], a["period_end"]) == (b["period_start"], b["period_end"]):
+                    continue
+                o_start, o_end = max(a["period_start"], b["period_start"]), min(a["period_end"], b["period_end"])
+                days = (date.fromisoformat(o_end) - date.fromisoformat(o_start)).days + 1
+                smaller = min(earnings_of(a), earnings_of(b))
+                out.append(Discrepancy(
+                    id=_key("ovl", *sorted([a["id"], b["id"]])), type="overlapping_period",
+                    title=f"Overlapping periods ({days} days)",
+                    platform=a["platform"], period=f"{o_start} to {o_end}", amount=0,
+                    calculation=(f"Record {a['period_start']} to {a['period_end']} and record {b['period_start']} to "
+                                 f"{b['period_end']} share {days} days; if they describe the same work, up to "
+                                 f"{inr(smaller)} could be counted twice"),
+                    explanation=("Two statements from this platform cover some of the same days. This is common when a "
+                                 "weekly and a monthly statement are both uploaded. Check whether they describe the same "
+                                 "work; if they do, keep the one you prefer. Overlap alone does not mean anything is wrong."),
+                    record_ids=[a["id"], b["id"]], sources=[_src(a), _src(b)],
+                ))
+
+    # Unusual deductions: a record's deduction share clearly above the worker's own usual share on that platform.
+    for items in by_p.values():
+        based = [r for r in items if r["gross_earnings"] + r["incentives"] > 0]
+        if len(based) < 3:
+            continue
+        for r in based:
+            base = r["gross_earnings"] + r["incentives"]
+            share = r["deductions"] / base
+            others = sorted(x["deductions"] / (x["gross_earnings"] + x["incentives"]) for x in based if x is not r)
+            mid = len(others) // 2
+            usual = others[mid] if len(others) % 2 else (others[mid - 1] + others[mid]) / 2
+            if share - usual >= 0.10 and share >= usual * 1.5:
+                excess = round(r["deductions"] - usual * base, 2)
+                out.append(Discrepancy(
+                    id=_key("ded", r["id"], f"{share:.3f}"), type="unusual_deduction",
+                    title=f"Deductions higher than usual ({share * 100:.0f}% vs {usual * 100:.0f}%)",
+                    platform=r["platform"], period=f"{r['period_start']} to {r['period_end']}", amount=excess,
+                    calculation=(f"Deductions {inr(r['deductions'])} ÷ (gross {inr(r['gross_earnings'])} + incentives "
+                                 f"{inr(r['incentives'])}) = {share * 100:.1f}%; your usual share on this platform is "
+                                 f"{usual * 100:.1f}% (median of {len(others)} other records); about {inr(excess)} above usual"),
+                    explanation=("Deductions in this period were clearly higher than your own usual share on this platform. "
+                                 "This can come from commission changes, penalties, fuel or equipment charges, or an "
+                                 "extraction error. Check the statement and ask the platform for a breakdown if unclear. "
+                                 "This is not a finding of wrongdoing."),
+                    record_ids=[r["id"]], sources=[_src(r)],
+                ))
+
     reviews = {r["discrepancy_id"]: r async for r in db.discrepancy_reviews.find(scope, {"_id": 0})}
     for d in out:
         rv = reviews.get(d.id)

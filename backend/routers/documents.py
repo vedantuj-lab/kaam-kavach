@@ -12,6 +12,7 @@ from motor.motor_asyncio import AsyncIOMotorGridFSBucket
 from lib.ai import extract_document
 from lib.ctx import Ctx, clean, get_ctx
 from lib.db import db
+from lib.recon import compute_discrepancies
 from models.schemas import (ConfirmDocumentBody, DocumentDetail, DocumentOut, FieldConfidence,
                             Notification, WorkRecord, now_utc)
 
@@ -104,6 +105,15 @@ async def _run_extraction(doc: dict, data: bytes) -> None:
             else "No earnings records were found. Check the document or add records manually.",
             link="/app/documents",
         ).model_dump())
+        if recs:
+            new_ids = {r["id"] for r in recs}
+            found = [d for d in await compute_discrepancies(scope) if d.status == "open" and set(d.record_ids) & new_ids]
+            if found:
+                await db.notifications.insert_one(Notification(
+                    **scope, kind="warning", title=f"Reconciliation: {len(found)} item(s) to review",
+                    body=f"New records from {doc['filename']} have possible differences to check. Each comes with its calculation.",
+                    link="/app/reconciliation",
+                ).model_dump())
     except Exception as exc:  # surface any failure to the worker; never leave it 'processing'
         logger.exception("extraction failed for %s", doc["id"])
         await db.documents.update_one({"id": doc["id"]}, {"$set": {

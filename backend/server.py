@@ -19,7 +19,7 @@ try:  # launched as `backend.server` (the default)
 except ModuleNotFoundError:  # launched from inside backend/ as `server`
     from clerk_auth import clerk_router
 
-from routers import account, assistant, documents, ledger, verify  # noqa: E402
+from routers import account, assistant, documents, insights, ledger, verify  # noqa: E402
 
 
 @asynccontextmanager
@@ -49,6 +49,7 @@ api_router.include_router(ledger.router)
 api_router.include_router(assistant.router)
 api_router.include_router(account.router)
 api_router.include_router(verify.router)
+api_router.include_router(insights.router)
 
 app.add_middleware(
     CORSMiddleware,

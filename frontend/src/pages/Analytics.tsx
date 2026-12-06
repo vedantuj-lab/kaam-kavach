@@ -12,6 +12,7 @@ import { useI18n, tr } from "@/lib/i18n";
 import { PLATFORM_COLORS, fmtMonth, inr } from "@/lib/format";
 import type { Analytics as AnalyticsData } from "@/lib/types";
 import { EmptyState, PageHeader, Panel, Skeleton, StatCard } from "@/components/kk";
+import { FinancialInsights } from "@/components/Insights";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function FySelect({ value, onChange, options, testId }: { value: string; onChange: (v: string) => void; options: string[]; testId: string }) {
@@ -149,6 +150,8 @@ export default function Analytics() {
               </ul>
             </Panel>
           </div>
+
+          <FinancialInsights fy={fy} />
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Panel title={`${t("engagement")} ${tr("summary")}`} testId="engagement-panel">

@@ -12,6 +12,7 @@ from fastapi.responses import Response
 
 from lib.ctx import Ctx, clean, get_ctx
 from lib.db import db
+from lib.insights import build_insights
 from lib.passport import PassportFontError, build_passport
 from lib.recon import (build_analytics, completeness, compute_discrepancies, duplicate_extras, earnings_of, in_fy,
                         load_records)
@@ -147,7 +148,8 @@ async def passport_pdf(ctx: Ctx = Depends(get_ctx), fy: str = Query("all"), lang
     all_recs = await load_records(ctx.scope)
     recs = [r for r in all_recs if in_fy(r, fy)]
     disc = [d for d in await compute_discrepancies(ctx.scope, all_recs)
-            if any(rid in {r["id"] for r in recs} for rid in d.record_ids) or not d.record_ids]
+            if any(rid in {r["id"] for r in recs} for rid in d.record_ids)
+            or (not d.record_ids and in_fy({"period_start": d.period + "-01"}, fy))]
     prof = await db.profiles.find_one({"user_id": ctx.user_id}, {"_id": 0}) or {}
     if ctx.ws == "sample":
         prof = {"full_name": "Sample Worker (Fictional)", "city": "Pune", "state": "Maharashtra",
@@ -157,8 +159,9 @@ async def passport_pdf(ctx: Ctx = Depends(get_ctx), fy: str = Query("all"), lang
     origin = base if base and re.fullmatch(r"https?://[\w.\-]+(:\d+)?", base) else os.environ.get("APP_URL", "").rstrip("/")
     verify_url = f"{origin}/verify/{pid}" if origin else None
     a = build_analytics(all_recs, fy, duplicate_extras(disc))
+    ins = build_insights(all_recs, fy, duplicate_extras(disc), disc)
     try:
-        pdf = build_passport(prof, recs, a, disc, ctx.ws == "sample", pid, lang, verify_url)
+        pdf = build_passport(prof, recs, a, disc, ctx.ws == "sample", pid, lang, verify_url, ins)
     except PassportFontError:
         raise HTTPException(503, "Passport PDF is temporarily unavailable on this server. Please try again later.")
     name_parts = [w for w in (prof.get("full_name") or "").split() if w[:1].isalpha()]

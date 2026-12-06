@@ -26,7 +26,7 @@ const NUM_FIELDS: { key: keyof Editable & keyof FieldConfidence | "active_days" 
 ];
 
 export function invalidateWorkData() {
-  for (const k of ["documents", "document", "records", "dashboard", "discrepancies", "analytics", "notifications"]) {
+  for (const k of ["documents", "document", "records", "dashboard", "discrepancies", "analytics", "insights", "notifications"]) {
     queryClient.invalidateQueries({ queryKey: [k] });
   }
 }

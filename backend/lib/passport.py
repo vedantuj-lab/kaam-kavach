@@ -10,12 +10,13 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.graphics.barcode.qr import QrCodeWidget
-from reportlab.graphics.shapes import Drawing
+from reportlab.graphics.charts.barcharts import HorizontalBarChart, VerticalBarChart
+from reportlab.graphics.shapes import Drawing, String
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from lib.pdf_i18n import NOTE, methodology, tx
 from lib.recon import earnings_of, inr
-from models.schemas import Analytics, Discrepancy
+from models.schemas import Analytics, Discrepancy, Insights
 
 # FreeSans covers Latin, Devanagari and ₹; shapable=True (with uharfbuzz) renders conjuncts and matras correctly.
 _FONTS = {"FS": "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
@@ -73,7 +74,11 @@ L = {
         "recs": "Engagement records with source references", "rcols": ["Platform", "Period", "Earnings", "Payout", "Days", "Status", "Source"],
         "none": "No records", "manual": "Manual entry", "edited": " (edited)",
         "disc": "Possible discrepancies", "dcols": ["Type", "Platform / period", "Calculation", "Status"],
-        "nodisc": "No possible discrepancies detected in the selected records.", "method": "Methodology",
+        "nodisc": "No possible discrepancies detected in the selected records.", "method": "Methodology", "charts": "Earnings charts", "cmonth": "Monthly earnings (₹)", "cplat": "Earnings by platform (₹)",
+        "ins": "Financial insights (calculated from your records)", "icols": ["Month", "Earnings", "Change", "Deduction share", "Top platform"],
+        "fc": "Next-month ESTIMATE for {m}: about {e} (range {lo} – {hi}), confidence: {c}.",
+        "fcnote": "This is an estimate from past records only — not a prediction, promise or guarantee of income.",
+        "conf": {"low": "low", "medium": "medium", "high": "high"},
         "status": {"ai_extracted": "AI Extracted", "worker_confirmed": "Worker Confirmed", "officially_verified": "Officially Verified"},
         "dstatus": {"open": "Open", "resolved": "Resolved", "dismissed": "Dismissed"},
         "qr": "Scan to check authenticity", "verify": "Verify at",
@@ -96,7 +101,11 @@ L = {
         "recs": "स्रोत संदर्भ सहित जुड़ाव रिकॉर्ड", "rcols": ["प्लेटफ़ॉर्म", "अवधि", "कमाई", "भुगतान", "दिन", "स्थिति", "स्रोत"],
         "none": "कोई रिकॉर्ड नहीं", "manual": "मैन्युअल प्रविष्टि", "edited": " (संपादित)",
         "disc": "संभावित अंतर", "dcols": ["प्रकार", "प्लेटफ़ॉर्म / अवधि", "गणना", "स्थिति"],
-        "nodisc": "चुने गए रिकॉर्ड में कोई संभावित अंतर नहीं मिला।", "method": "गणना पद्धति",
+        "nodisc": "चुने गए रिकॉर्ड में कोई संभावित अंतर नहीं मिला।", "method": "गणना पद्धति", "charts": "कमाई चार्ट", "cmonth": "मासिक कमाई (₹)", "cplat": "प्लेटफ़ॉर्म अनुसार कमाई (₹)",
+        "ins": "वित्तीय अंतर्दृष्टि (आपके रिकॉर्ड से गणना)", "icols": ["महीना", "कमाई", "बदलाव", "कटौती हिस्सा", "मुख्य प्लेटफ़ॉर्म"],
+        "fc": "{m} के लिए अगले महीने का अनुमान: लगभग {e} (सीमा {lo} – {hi}), विश्वसनीयता: {c}।",
+        "fcnote": "यह केवल पिछले रिकॉर्ड पर आधारित अनुमान है — आय की भविष्यवाणी, वादा या गारंटी नहीं।",
+        "conf": {"low": "कम", "medium": "मध्यम", "high": "अधिक"},
         "status": {"ai_extracted": "एआई द्वारा निकाला गया", "worker_confirmed": "श्रमिक द्वारा पुष्टि", "officially_verified": "आधिकारिक रूप से सत्यापित"},
         "dstatus": {"open": "खुला", "resolved": "हल हुआ", "dismissed": "कोई समस्या नहीं"},
         "qr": "प्रामाणिकता जाँचने के लिए स्कैन करें", "verify": "यहाँ सत्यापित करें",
@@ -118,7 +127,11 @@ L = {
         "recs": "स्रोत संदर्भांसह सहभाग नोंदी", "rcols": ["प्लॅटफॉर्म", "कालावधी", "कमाई", "देयक", "दिवस", "स्थिती", "स्रोत"],
         "none": "कोणतीही नोंद नाही", "manual": "हाताने नोंद", "edited": " (संपादित)",
         "disc": "संभाव्य तफावती", "dcols": ["प्रकार", "प्लॅटफॉर्म / कालावधी", "गणना", "स्थिती"],
-        "nodisc": "निवडलेल्या नोंदींमध्ये कोणतीही संभाव्य तफावत आढळली नाही.", "method": "गणना पद्धत",
+        "nodisc": "निवडलेल्या नोंदींमध्ये कोणतीही संभाव्य तफावत आढळली नाही.", "method": "गणना पद्धत", "charts": "कमाई तक्ते", "cmonth": "मासिक कमाई (₹)", "cplat": "प्लॅटफॉर्मनिहाय कमाई (₹)",
+        "ins": "आर्थिक निरीक्षणे (तुमच्या नोंदींवरून गणना)", "icols": ["महिना", "कमाई", "बदल", "वजावट हिस्सा", "मुख्य प्लॅटफॉर्म"],
+        "fc": "{m} साठी पुढील महिन्याचा अंदाज: सुमारे {e} (श्रेणी {lo} – {hi}), विश्वासार्हता: {c}.",
+        "fcnote": "हा फक्त मागील नोंदींवर आधारित अंदाज आहे — उत्पन्नाचे भाकीत, वचन किंवा हमी नाही.",
+        "conf": {"low": "कमी", "medium": "मध्यम", "high": "जास्त"},
         "status": {"ai_extracted": "एआयने काढलेले", "worker_confirmed": "कामगाराने पुष्टी केलेले", "officially_verified": "अधिकृतपणे सत्यापित"},
         "dstatus": {"open": "खुली", "resolved": "सुटली", "dismissed": "समस्या नाही"},
         "qr": "सत्यता तपासण्यासाठी स्कॅन करा", "verify": "येथे पडताळा",
@@ -153,8 +166,32 @@ def _table(rows, widths, header_bg=NAVY):
     return t
 
 
+def _bar(values: list[float], labels: list[str], title: str, horizontal: bool, w: float, h: float) -> Drawing:
+    d = Drawing(w, h)
+    d.add(String(0, h - 10, title, fontName="FSB", fontSize=8.5, fillColor=NAVY))
+    c = HorizontalBarChart() if horizontal else VerticalBarChart()
+    c.x, c.y = (84, 14) if horizontal else (34, 26)
+    c.width, c.height = w - c.x - 10, h - c.y - 22
+    c.data = [values or [0]]
+    c.bars[0].fillColor = BLUE
+    c.bars[0].strokeColor = None
+    c.valueAxis.valueMin = 0
+    c.valueAxis.labels.fontName = "FS"
+    c.valueAxis.labels.fontSize = 6.5
+    c.valueAxis.labelTextFormat = lambda v: f"{v / 1000:.0f}k" if v >= 1000 else f"{v:.0f}"
+    c.categoryAxis.categoryNames = labels or ["—"]
+    c.categoryAxis.labels.fontName = "FS"
+    c.categoryAxis.labels.fontSize = 6.5
+    if not horizontal and len(labels) > 6:
+        c.categoryAxis.labels.angle = 35
+        c.categoryAxis.labels.dy = -6
+    d.add(c)
+    return d
+
+
 def build_passport(profile: dict, records: list[dict], analytics: Analytics, discrepancies: list[Discrepancy],
-                   is_sample: bool, passport_id: str, lang: str = "en", verify_url: str | None = None) -> bytes:
+                   is_sample: bool, passport_id: str, lang: str = "en", verify_url: str | None = None,
+                   insights: Insights | None = None) -> bytes:
     _ensure_fonts()
     global S
     lang = lang if lang in ("hi", "mr") else "en"
@@ -197,6 +234,23 @@ def build_passport(profile: dict, records: list[dict], analytics: Analytics, dis
     ]
     if analytics.excluded_duplicates:
         el.append(Paragraph(T["dup"].format(n=analytics.excluded_duplicates), S["b"]))
+    if analytics.by_month:
+        plats = analytics.by_platform[:6]
+        charts = Table([[_bar([m.earnings for m in analytics.by_month], [m.month for m in analytics.by_month], T["cmonth"], False, 92 * mm, 52 * mm),
+                         _bar([p.earnings for p in reversed(plats)], [p.platform[:22] for p in reversed(plats)], T["cplat"], True, 86 * mm, 52 * mm)]],
+                       colWidths=[92 * mm, 86 * mm])
+        charts.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+        el += [Paragraph(T["charts"], S["h"]), charts]
+    if insights and insights.months:
+        el += [Paragraph(T["ins"], S["h"]),
+               _table([T["icols"]] + [[x.month, inr(x.earnings),
+                                       (f"{x.change_pct:+.1f}%" if x.change_pct is not None else "—"),
+                                       (f"{x.deduction_rate * 100:.1f}%" if x.deduction_rate is not None else "—"), x.top_platform]
+                                      for x in insights.months], [28 * mm, 32 * mm, 28 * mm, 34 * mm, 56 * mm])]
+        if insights.forecast:
+            f = insights.forecast
+            el += [Spacer(1, 4), Paragraph(T["fc"].format(m=f.month, e=inr(f.estimate), lo=inr(f.low), hi=inr(f.high),
+                                                          c=T["conf"][f.confidence]) + " " + T["fcnote"], S["warn"])]
     rows = [[r["platform"], f"{r['period_start']} → {r['period_end']}", inr(earnings_of(r)), inr(r["net_payout"]),
              str(r.get("active_days", 0)), T["status"][r["status"]] + (T["edited"] if r.get("worker_edited") else ""),
              f"{r.get('source_filename') or T['manual']}{(' p.' + str(r['source_page'])) if r.get('source_page') else ''}"]

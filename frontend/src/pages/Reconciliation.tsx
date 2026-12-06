@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CopyCheck, CalendarX2, CheckCircle2, Calculator, FileText, RotateCcw, Loader2, ShieldAlert, UploadCloud } from "lucide-react";
+import { AlertTriangle, CopyCheck, CalendarX2, CalendarRange, TrendingDown, CheckCircle2, Calculator, FileText, RotateCcw, Loader2, ShieldAlert, UploadCloud } from "lucide-react";
 import { apiGet, apiPut, apiUpload, errorMessage } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
 import { useI18n, tr } from "@/lib/i18n";
@@ -18,6 +18,8 @@ const TYPE_META = {
   earnings_difference: { icon: AlertTriangle, label: "Earnings difference", cls: "text-amber-600 bg-amber-50" },
   possible_duplicate: { icon: CopyCheck, label: "Possible duplicate", cls: "text-emerald-600 bg-emerald-50" },
   possible_missing_record: { icon: CalendarX2, label: "Possible missing record", cls: "text-emerald-700 bg-emerald-50" },
+  overlapping_period: { icon: CalendarRange, label: "Overlapping periods", cls: "text-stone-700 bg-stone-100" },
+  unusual_deduction: { icon: TrendingDown, label: "Unusual deduction", cls: "text-amber-700 bg-amber-50" },
 } as const;
 
 function Card({ d }: { d: Discrepancy }) {
@@ -112,8 +114,8 @@ export default function Reconciliation() {
         <ShieldAlert className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden="true" />
         <p>{tr("These are possible discrepancies found by comparing figures in your own documents. They may have simple explanations (timing, adjustments, extraction errors). KaamKavach never concludes that a platform acted wrongly.")}</p>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {(["earnings_difference", "possible_duplicate", "possible_missing_record"] as const).map((k) => {
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {(["earnings_difference", "possible_duplicate", "possible_missing_record", "overlapping_period", "unusual_deduction"] as const).map((k) => {
           const M = TYPE_META[k];
           const n = (data ?? []).filter((d) => d.type === k && d.status === "open").length;
           return (

@@ -99,7 +99,8 @@ class DocumentDetail(DocumentOut):
 
 class Discrepancy(BaseModel):
     id: str
-    type: Literal["earnings_difference", "possible_duplicate", "possible_missing_record"]
+    type: Literal["earnings_difference", "possible_duplicate", "possible_missing_record",
+                  "overlapping_period", "unusual_deduction"]
     title: str
     platform: str
     period: str
@@ -216,3 +217,59 @@ class ChatMessage(BaseModel):
 class ChatBody(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     language: Literal["en", "hi", "mr"] = "en"
+
+
+# ---- Financial insights: every figure is programmed; AI only explains them ----
+class MonthInsight(BaseModel):
+    month: str                      # YYYY-MM (record assigned by period_start month)
+    earnings: float
+    net_payout: float
+    deductions: float
+    deduction_rate: Optional[float] = None   # deductions ÷ (gross + incentives), 0..1
+    change_pct: Optional[float] = None       # vs previous month with records
+    prev_month: Optional[str] = None
+    top_platform: str = ""
+    active_days: int = 0
+    records: int = 0
+    confirmed_share: float = 0               # share of earnings from worker-confirmed records, 0..1
+    sources: list[str] = []
+
+
+class PlatformInsight(BaseModel):
+    platform: str
+    earnings: float
+    share_pct: float
+    per_active_day: Optional[float] = None
+    deduction_rate: Optional[float] = None
+    records: int
+
+
+class Forecast(BaseModel):
+    month: str
+    estimate: float
+    low: float
+    high: float
+    basis_months: list[str]
+    confidence: Literal["low", "medium", "high"]
+    method: str
+
+
+class Insights(BaseModel):
+    fy: str
+    months: list[MonthInsight]
+    platforms: list[PlatformInsight]
+    forecast: Optional[Forecast] = None
+    unusual_deductions: int = 0
+    open_findings: int = 0
+    excluded_duplicates: int = 0
+
+
+class InsightSummaryRequest(BaseModel):
+    fy: str = "all"
+    language: Literal["en", "hi", "mr"] = "en"
+
+
+class InsightSummary(BaseModel):
+    text: str
+    generated_at: str
+    cached: bool = False

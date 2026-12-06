@@ -45,7 +45,7 @@ export default function Privacy() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("privacy")} subtitle="Privacy & Data Control Centre — see what is stored, export it, or delete it. You stay in control." />
+      <PageHeader title={t("privacy")} subtitle={t("privacySub")} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {[
           [ShieldCheck, "Private by default", "Only your signed-in account can read your documents and records."],

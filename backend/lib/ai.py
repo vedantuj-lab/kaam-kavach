@@ -31,7 +31,7 @@ Return ONLY a JSON object, no markdown, with this shape:
       "gross_earnings": <number in INR, base/trip/order earnings before incentives>,
       "incentives": <number in INR, bonuses/incentives/tips>,
       "deductions": <number in INR, positive value of commissions/penalties/adjustments deducted>,
-      "net_payout": <number in INR, amount stated as paid/settled/transferred>,
+      "net_payout": <number in INR, amount stated as paid/settled/transferred, or null if the document does not state it>,
       "active_days": <int, days worked/logged in, 0 if not shown>,
       "tasks_completed": <int, trips/orders/jobs, 0 if not shown>,
       "source_page": <int page number where found, 1 if single page>,

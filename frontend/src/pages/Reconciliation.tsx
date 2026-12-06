@@ -23,6 +23,7 @@ const TYPE_META = {
 function Card({ d }: { d: Discrepancy }) {
   const { q } = useWs();
   const [note, setNote] = useState(d.resolution_note ?? "");
+  const { t } = useI18n();
   const meta = TYPE_META[d.type];
   const m = useMutation({
     mutationFn: (status: Discrepancy["status"]) => apiPut<Discrepancy>(q(`/discrepancies/${d.id}`), { status, note: note || null }),
@@ -66,12 +67,12 @@ function Card({ d }: { d: Discrepancy }) {
           {d.status === "open" ? (
             <>
               <Button size="sm" onClick={() => m.mutate("resolved")} disabled={m.isPending} className="bg-[#0D9488] hover:bg-[#0F766E]" data-testid={`discrepancy-resolve-${d.id}`}>
-                {m.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />} Mark resolved
+                {m.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />} {t("markResolved")}
               </Button>
-              <Button size="sm" variant="outline" onClick={() => m.mutate("dismissed")} disabled={m.isPending} data-testid={`discrepancy-dismiss-${d.id}`}>Not an issue</Button>
+              <Button size="sm" variant="outline" onClick={() => m.mutate("dismissed")} disabled={m.isPending} data-testid={`discrepancy-dismiss-${d.id}`}>{t("notAnIssue")}</Button>
             </>
           ) : (
-            <Button size="sm" variant="outline" onClick={() => m.mutate("open")} disabled={m.isPending} data-testid={`discrepancy-reopen-${d.id}`}><RotateCcw className="size-3.5" /> Re-open</Button>
+            <Button size="sm" variant="outline" onClick={() => m.mutate("open")} disabled={m.isPending} data-testid={`discrepancy-reopen-${d.id}`}><RotateCcw className="size-3.5" /> {t("reopen")}</Button>
           )}
         </div>
       </div>
@@ -91,7 +92,7 @@ export default function Reconciliation() {
   const openTotal = (data ?? []).filter((d) => d.status === "open" && d.type === "earnings_difference").reduce((a, d) => a + d.amount, 0);
   return (
     <div className="space-y-6">
-      <PageHeader title={t("reconciliation")} subtitle="The Reconciliation Engine checks your records for possible duplicates, missing periods and payout differences — with every calculation shown." />
+      <PageHeader title={t("reconciliation")} subtitle={t("reconSub")} />
       <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4 text-sm text-slate-700" data-testid="reconciliation-neutral-note">
         <ShieldAlert className="mt-0.5 size-5 shrink-0 text-blue-600" aria-hidden="true" />
         <p>These are <b>possible</b> discrepancies found by comparing figures in your own documents. They may have simple explanations (timing, adjustments, extraction errors). KaamKavach never concludes that a platform acted wrongly.</p>
@@ -111,12 +112,12 @@ export default function Reconciliation() {
       {openTotal > 0 && <p className="text-sm text-slate-600" data-testid="recon-open-total">Open earnings differences total <b className="font-mono">{inr(openTotal)}</b>.</p>}
       <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
         <TabsList data-testid="recon-tabs">
-          <TabsTrigger value="open" data-testid="recon-tab-open">Open</TabsTrigger>
-          <TabsTrigger value="reviewed" data-testid="recon-tab-reviewed">Reviewed</TabsTrigger>
-          <TabsTrigger value="all" data-testid="recon-tab-all">All</TabsTrigger>
+          <TabsTrigger value="open" data-testid="recon-tab-open">{t("openTab")}</TabsTrigger>
+          <TabsTrigger value="reviewed" data-testid="recon-tab-reviewed">{t("reviewedTab")}</TabsTrigger>
+          <TabsTrigger value="all" data-testid="recon-tab-all">{t("allTab")}</TabsTrigger>
         </TabsList>
       </Tabs>
-      {isError && <p className="text-sm text-red-600" data-testid="recon-error">Couldn't load discrepancies.</p>}
+      {isError && <p className="text-sm text-red-600" data-testid="recon-error">{t("loadError")}</p>}
       {isLoading ? <Skeleton className="h-48" /> : list.length === 0 ? (
         <EmptyState testId="recon-empty" title={tab === "open" ? "Nothing to review" : "No items"} body="When your records show a possible difference, duplicate or missing month, it will appear here." />
       ) : (

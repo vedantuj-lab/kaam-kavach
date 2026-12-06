@@ -71,7 +71,7 @@ export default function Documents() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("documents")} subtitle="Smart Document Intelligence — upload statements, payout screenshots or CSV exports. AI extracts the values; you review and confirm." />
+      <PageHeader title={t("documents")} subtitle={t("documentsSub")} />
 
       {isSample ? (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-800" data-testid="sample-upload-disabled">
@@ -92,14 +92,14 @@ export default function Documents() {
           <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#0D9488] text-white shadow-lg shadow-blue-500/25">
             {upload.isPending ? <Loader2 className="size-6 animate-spin" /> : <UploadCloud className="size-6" aria-hidden="true" />}
           </div>
-          <h2 className="mt-4 font-heading text-xl font-semibold text-slate-900">Drop your documents here</h2>
+          <h2 className="mt-4 font-heading text-xl font-semibold text-slate-900">{t("dropHere")}</h2>
           <p className="mt-1 text-sm text-slate-500">PDF, JPG, PNG or CSV · up to 10 MB each · take a clear photo of paper statements</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button onClick={() => inputRef.current?.click()} disabled={upload.isPending} data-testid="upload-browse-button" className="rounded-full">
-              <UploadCloud className="size-4" /> Choose files
+              <UploadCloud className="size-4" /> {t("chooseFiles")}
             </Button>
             <label className={cn("inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:hidden")} data-testid="upload-scan-button">
-              <ScanLine className="size-4" /> Scan with camera
+              <ScanLine className="size-4" /> {t("scanCamera")}
               <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => handleFiles(e.target.files)} />
             </label>
           </div>
@@ -107,7 +107,7 @@ export default function Documents() {
         </div>
       )}
 
-      {isError && <p className="text-sm text-red-600" data-testid="documents-error">Couldn't load documents.</p>}
+      {isError && <p className="text-sm text-red-600" data-testid="documents-error">{t("loadError")}</p>}
       {isLoading && <Skeleton className="h-40" />}
       {data && data.length === 0 && <EmptyState testId="documents-empty" title="No documents yet" body="Your uploaded documents and their AI extraction status will appear here." />}
 
@@ -141,7 +141,7 @@ export default function Documents() {
                 <Button size="sm" variant="outline" onClick={() => retry.mutate(d.id)} data-testid={`document-retry-${d.id}`}><RefreshCw className="size-3.5" /> Retry</Button>
               )}
               <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => setDeleteDoc(d)} data-testid={`document-delete-${d.id}`}>
-                <Trash2 className="size-3.5" /> Delete
+                <Trash2 className="size-3.5" /> {t("deleteLabel")}
               </Button>
             </div>
           </div>

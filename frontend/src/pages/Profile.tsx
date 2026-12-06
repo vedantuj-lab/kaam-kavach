@@ -38,7 +38,7 @@ export default function Profile() {
   );
   return (
     <div className="space-y-6">
-      <PageHeader title={t("profile")} subtitle="These details appear on your Work Evidence Passport. Sign-in details are managed securely by your Google account." />
+      <PageHeader title={t("profile")} subtitle={t("profileSub")} />
       {isLoading ? <Skeleton className="h-80" /> : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
           <Panel title="Worker details" testId="profile-form">

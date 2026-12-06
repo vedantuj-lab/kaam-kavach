@@ -79,7 +79,7 @@ export default function Assistant() {
     <div className="flex h-[calc(100dvh-11rem)] flex-col gap-4 md:h-[calc(100dvh-8rem)]">
       <PageHeader
         title={t("assistant")}
-        subtitle="Gemini-powered answers grounded only in your records, with source references. It won't invent figures or give legal advice."
+        subtitle={t("assistantSub")}
         actions={messages.length > 0 && (
           <Button variant="outline" size="sm" onClick={() => clear.mutate()} data-testid="assistant-clear"><Trash2 className="size-3.5" /> Clear</Button>
         )}

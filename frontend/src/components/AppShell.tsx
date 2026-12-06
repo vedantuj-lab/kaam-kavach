@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { UserButton } from "@clerk/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -80,8 +81,9 @@ function Notifications() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications", ws] }),
   });
   const unread = (data ?? []).filter((n) => !n.read).length;
+  const [open, setOpen] = useState(false);
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         data-testid="notifications-button"
         className="relative grid size-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition-colors hover:text-blue-700"
@@ -107,7 +109,7 @@ function Notifications() {
             <button
               key={n.id}
               data-testid={`notification-item-${n.id}`}
-              onClick={() => n.link && navigate(n.link)}
+              onClick={() => { setOpen(false); if (n.link) navigate(n.link); }}
               className={cn("block w-full border-b px-4 py-3 text-left transition-colors hover:bg-slate-50", !n.read && "bg-blue-50/50")}
             >
               <div className="flex items-center gap-2">
@@ -219,8 +221,9 @@ export default function AppShell() {
 function MobileMore() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger data-testid="mobile-nav-more" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-400">
         <span className="grid size-5 place-items-center text-base leading-none">⋯</span>
         More
@@ -230,7 +233,7 @@ function MobileMore() {
           <button
             key={n.to}
             data-testid={`mobile-more-${n.key}`}
-            onClick={() => navigate(n.to)}
+            onClick={() => { setOpen(false); navigate(n.to); }}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
           >
             <n.icon className="size-4" aria-hidden="true" />

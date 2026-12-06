@@ -44,8 +44,8 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Namaste, ${name}`}
-        subtitle="Here's your consolidated work record across platforms."
+        title={`${t("namaste")}, ${name}`}
+        subtitle={t("dashboardSub")}
         actions={
           !isSample && (
             <Link to="/app/documents" data-testid="dashboard-upload-cta" className={cn(buttonVariants(), "rounded-full")}>
@@ -54,7 +54,7 @@ export default function Dashboard() {
           )
         }
       />
-      {isError && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" data-testid="dashboard-error">Couldn't load your dashboard. Please refresh.</p>}
+      {isError && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" data-testid="dashboard-error">{t("loadError")}</p>}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {isLoading || !data ? (

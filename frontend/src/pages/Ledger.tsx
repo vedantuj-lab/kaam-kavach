@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Search, CheckCircle2, Plus, Loader2, FileText, Trash2, Info } from "lucide-react";
-import { apiDelete, apiGet, apiPost, errorMessage } from "@/lib/api";
+import { Search, CheckCircle2, Plus, Loader2, FileText, Trash2, Info, ExternalLink } from "lucide-react";
+import { apiBlob, apiDelete, apiGet, apiPost, errorMessage } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
 import { useI18n } from "@/lib/i18n";
 import { earningsOf, fmtDate, inr, pct } from "@/lib/format";
@@ -95,6 +95,15 @@ export default function Ledger() {
   }, [data, search, status, platform]);
   const total = rows.reduce((a, r) => a + earningsOf(r), 0);
 
+  const openSource = async (docId: string) => {
+    try {
+      const blob = await apiBlob(q(`/documents/${docId}/file`));
+      window.open(URL.createObjectURL(blob), "_blank");
+    } catch (e) {
+      toast.error(errorMessage(e, "The source file is not available"));
+    }
+  };
+
   const confirm = useMutation({
     mutationFn: (id: string) => apiPost<WorkRecord>(q(`/records/${id}/confirm`)),
     onSuccess: (r) => { toast.success("Record confirmed"); setSelected(r); invalidateWorkData(); },
@@ -110,8 +119,8 @@ export default function Ledger() {
     <div className="space-y-6">
       <PageHeader
         title={t("ledger")}
-        subtitle="Universal Work Ledger — every record from every platform, linked to its source document."
-        actions={<Button onClick={() => setAdding(true)} data-testid="ledger-add-record" variant="outline" className="rounded-full"><Plus className="size-4" /> Add record</Button>}
+        subtitle={t("ledgerSub")}
+        actions={<Button onClick={() => setAdding(true)} data-testid="ledger-add-record" variant="outline" className="rounded-full"><Plus className="size-4" /> {t("addRecord")}</Button>}
       />
 
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:flex-row lg:items-center">
@@ -121,10 +130,10 @@ export default function Ledger() {
         </div>
         <Select value={platform} onValueChange={(v: string) => setPlatform(v)}>
           <SelectTrigger className="w-full lg:w-52" data-testid="ledger-platform-filter">
-            <SelectValue>{(v) => (v === "all" ? "All platforms" : (v as string))}</SelectValue>
+            <SelectValue>{(v) => (v === "all" ? t("allPlatforms") : (v as string))}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All platforms</SelectItem>
+            <SelectItem value="all">{t("allPlatforms")}</SelectItem>
             {platforms.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
           </SelectContent>
         </Select>
@@ -144,11 +153,31 @@ export default function Ledger() {
         <span className="flex items-center gap-1.5 text-xs text-slate-500"><Info className="size-3.5" /> “Officially Verified” is only shown when authorised evidence exists.</span>
       </div>
 
-      {isError && <p className="text-sm text-red-600" data-testid="ledger-error">Couldn't load the ledger.</p>}
+      {isError && <p className="text-sm text-red-600" data-testid="ledger-error">{t("loadError")}</p>}
       {isLoading ? <Skeleton className="h-64" /> : rows.length === 0 ? (
         <EmptyState testId="ledger-empty" title="No matching records" body="Upload documents or change your filters to see records here." />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <>
+        <ul className="space-y-3 md:hidden" data-testid="ledger-mobile-list">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <button onClick={() => setSelected(r)} data-testid={`ledger-card-${r.id}`} className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-shadow active:shadow-md">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold text-slate-900">{r.platform}</div>
+                    <div className="text-xs text-slate-500">{fmtDate(r.period_start)} – {fmtDate(r.period_end)}</div>
+                  </div>
+                  <span className="font-mono font-bold text-slate-900">{inr(earningsOf(r))}</span>
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="truncate text-[11px] text-slate-500">{r.source_filename ?? "Manual entry"}{r.source_page ? ` · p.${r.source_page}` : ""}</span>
+                  <StatusBadge status={r.status} />
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
           <Table data-testid="ledger-table">
             <TableHeader>
               <TableRow className="bg-slate-50">
@@ -174,6 +203,7 @@ export default function Ledger() {
             </TableBody>
           </Table>
         </div>
+        </>
       )}
 
       <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
@@ -219,6 +249,9 @@ export default function Ledger() {
                   )}
                   {selected.document_id && (
                     <Button variant="outline" onClick={() => { setReviewDoc(selected.document_id); setSelected(null); }} data-testid="record-detail-edit">Review / edit in document</Button>
+                  )}
+                  {selected.document_id && !selected.is_sample && (
+                    <Button variant="outline" onClick={() => openSource(selected.document_id!)} data-testid="record-detail-open-source"><ExternalLink className="size-4" /> Open source file</Button>
                   )}
                   <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => del.mutate(selected.id)} data-testid="record-detail-delete"><Trash2 className="size-4" /> Delete</Button>
                 </div>

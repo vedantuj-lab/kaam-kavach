@@ -131,6 +131,8 @@ class MonthStat(BaseModel):
     month: str  # YYYY-MM
     earnings: float
     by_platform: dict[str, float]
+    payout_by_platform: dict[str, float] = {}
+    days_by_platform: dict[str, int] = {}
 
 
 class EngagementSummary(BaseModel):
@@ -152,6 +154,7 @@ class Analytics(BaseModel):
     pending_earnings: float
     total_net_payout: float
     record_count: int
+    excluded_duplicates: int = 0
     by_platform: list[PlatformStat]
     by_month: list[MonthStat]
     engagement: EngagementSummary

@@ -64,14 +64,21 @@ async def _run_extraction(doc: dict, data: bytes) -> None:
         for r in result.get("records") or []:
             if not r.get("period_start"):
                 continue
-            conf = r.get("confidence") or {}
+            conf = dict(r.get("confidence") or {})
+            notes = None
+            gross, inc, ded = _num(r.get("gross_earnings")), _num(r.get("incentives")), abs(_num(r.get("deductions")))
+            if r.get("net_payout") in (None, "", "null"):
+                # Payout not shown in the document: mirror the calculated earnings, flag it for review.
+                r["net_payout"] = round(gross + inc - ded, 2)
+                conf["net_payout"] = 0
+                notes = "Net payout was not shown in the document; set equal to calculated earnings. Please check."
             recs.append(WorkRecord(
                 **scope, document_id=doc["id"], source_filename=doc["filename"],
                 source_page=int(r.get("source_page") or 1), source_excerpt=(r.get("source_excerpt") or "")[:200],
                 platform=(r.get("platform") or result.get("platform") or "Unknown").strip(),
                 period_start=str(r["period_start"])[:10], period_end=str(r.get("period_end") or r["period_start"])[:10],
-                gross_earnings=_num(r.get("gross_earnings")), incentives=_num(r.get("incentives")),
-                deductions=abs(_num(r.get("deductions"))), net_payout=_num(r.get("net_payout")),
+                gross_earnings=gross, incentives=inc,
+                deductions=ded, net_payout=_num(r.get("net_payout")), notes=notes,
                 active_days=int(_num(r.get("active_days"))), tasks_completed=int(_num(r.get("tasks_completed"))),
                 confidence=FieldConfidence(**{k: float(conf.get(k) or 0) for k in FieldConfidence.model_fields}),
             ).model_dump())

@@ -17,7 +17,11 @@ Tagline: Your Work. Your Records. Your Rights. AI-powered personal work-record p
 - discrepancy_reviews (status open|resolved|dismissed + note keyed by deterministic discrepancy id), notifications, chat_messages, profiles
 
 ## Key logic
-- Earnings = gross + incentives − deductions. Discrepancies computed live (lib/recon.py): earnings_difference (|earnings − net_payout| ≥ ₹1), possible_duplicate (same platform+period+payout), possible_missing_record (month gaps per platform). Neutral language.
+- Earnings = gross + incentives − deductions. Discrepancies computed live (lib/recon.py): earnings_difference (|earnings − net_payout| ≥ ₹1; id includes the amount so a changed difference re-opens), possible_duplicate (same platform+period+payout), possible_missing_record (month gaps per platform). Neutral language.
+- Open possible-duplicate groups: only the first copy counts in analytics/dashboard/passport totals (`duplicate_extras`, Analytics.excluded_duplicates) until reviewed.
+- If Gemini finds no payout in a document, net_payout = calculated earnings with 0 confidence + a note (no false ₹0 differences).
+- Analytics UI: metric tabs (earnings / net payout / active days), click a platform (legend, bar, pie or list) to focus it; MonthStat has payout_by_platform + days_by_platform.
+- Mobile: ledger shows cards below md; record detail has "Open source file".
 - Officially Verified is never set by the app.
 - Extraction: POST /api/documents (multipart) → background Gemini (gemini-3-flash-preview via EMERGENT_LLM_KEY) → records AI Extracted → worker reviews in ReviewSheet → POST /documents/{id}/confirm.
 - Upload/retry blocked (403) if profile consent_ai_processing is false. Docs left 'processing' by a restart are marked failed (retryable) at startup. Sample seeding guarded by unique `sample_seeds.user_id`.

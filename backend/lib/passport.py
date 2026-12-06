@@ -78,6 +78,11 @@ def build_passport(profile: dict, records: list[dict], analytics: Analytics, dis
         Paragraph(f"Engagement credits: {analytics.engagement.total_active_days} recorded active days "
                   f"({analytics.engagement.confirmed_active_days} confirmed) across {analytics.engagement.platforms_engaged} platform(s). "
                   f"{analytics.engagement.note}", S["b"]),
+    ]
+    if analytics.excluded_duplicates:
+        el.append(Paragraph(f"Note: {analytics.excluded_duplicates} possible duplicate record(s) are listed below but counted only once "
+                            "in the totals until reviewed by the worker.", S["b"]))
+    el += [
         Paragraph("Engagement records with source references", S["h"]),
         _table([["Platform", "Period", "Earnings", "Payout", "Days", "Status", "Source"]] +
                [[r["platform"], f"{r['period_start']} → {r['period_end']}", inr(earnings_of(r)), inr(r["net_payout"]),

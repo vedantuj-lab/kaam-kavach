@@ -10,7 +10,8 @@ from fastapi.responses import Response
 from lib.ctx import Ctx, clean, get_ctx
 from lib.db import db
 from lib.passport import build_passport
-from lib.recon import build_analytics, completeness, compute_discrepancies, earnings_of, in_fy, load_records
+from lib.recon import (build_analytics, completeness, compute_discrepancies, duplicate_extras, earnings_of, in_fy,
+                        load_records)
 from models.schemas import (Analytics, Dashboard, Discrepancy, DocumentOut, RecordUpdate, ResolveBody,
                             WorkRecord, now_utc)
 
@@ -106,7 +107,9 @@ async def resolve_discrepancy(did: str, body: ResolveBody, ctx: Ctx = Depends(ge
 
 @router.get("/analytics", response_model=Analytics)
 async def analytics(ctx: Ctx = Depends(get_ctx), fy: str = "all"):
-    return build_analytics(await load_records(ctx.scope), fy)
+    recs = await load_records(ctx.scope)
+    disc = await compute_discrepancies(ctx.scope, recs)
+    return build_analytics(recs, fy, duplicate_extras(disc))
 
 
 @router.get("/dashboard", response_model=Dashboard)
@@ -120,7 +123,7 @@ async def dashboard(ctx: Ctx = Depends(get_ctx)):
     if ctx.ws == "sample":
         prof = {"full_name": "Sample Worker (Fictional)", "city": "Pune", "work_type": "Delivery & ride-hailing"}
     items = completeness(recs, len(docs), disc, prof)
-    a = build_analytics(recs, "all")
+    a = build_analytics(recs, "all", duplicate_extras(disc))
     recent = sorted(recs, key=lambda r: r["created_at"], reverse=True)[:5]
     return Dashboard(
         total_earnings=a.total_earnings, confirmed_earnings=a.confirmed_earnings,
@@ -145,7 +148,8 @@ async def passport_pdf(ctx: Ctx = Depends(get_ctx), fy: str = Query("all")):
         prof = {"full_name": "Sample Worker (Fictional)", "city": "Pune", "state": "Maharashtra",
                 "work_type": "Delivery & ride-hailing"}
     pid = "KK-" + uuid.uuid4().hex[:10].upper()
-    pdf = build_passport(prof, recs, build_analytics(all_recs, fy), disc, ctx.ws == "sample", pid)
+    a = build_analytics(all_recs, fy, duplicate_extras(disc))
+    pdf = build_passport(prof, recs, a, disc, ctx.ws == "sample", pid)
     name = f"KaamKavach_Passport{'_SAMPLE' if ctx.ws == 'sample' else ''}_{fy}.pdf"
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})

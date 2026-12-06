@@ -30,7 +30,7 @@ export default function Passport() {
     <div className="space-y-6">
       <PageHeader
         title={t("passport")}
-        subtitle="A professional PDF of your earnings, engagement records, platforms, source references, confirmation status and discrepancies."
+        subtitle={t("passportSub")}
         actions={<FySelect value={fy} onChange={setFy} options={data?.available_fys ?? []} testId="passport-fy-filter" />}
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">

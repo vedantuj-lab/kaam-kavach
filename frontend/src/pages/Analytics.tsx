@@ -1,7 +1,11 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Wallet, CheckCircle2, CalendarDays, Layers, BookOpen, Info } from "lucide-react";
+import { Wallet, CheckCircle2, CalendarDays, Layers, BookOpen, Info, X } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+
+type Metric = "earnings" | "payout" | "days";
 import { apiGet } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
 import { useI18n } from "@/lib/i18n";
@@ -29,22 +33,33 @@ export default function Analytics() {
   const { ws, q } = useWs();
   const { t } = useI18n();
   const [fy, setFy] = useState("all");
+  const [metric, setMetric] = useState<Metric>("earnings");
+  const [focus, setFocus] = useState<string | null>(null);
   const { data, isLoading, isError } = useQuery({
     queryKey: ["analytics", ws, fy],
     queryFn: () => apiGet<AnalyticsData>(q(`/analytics?fy=${fy}`)),
   });
   const platforms = data?.by_platform.map((p) => p.platform) ?? [];
-  const monthly = useMemo(() => (data?.by_month ?? []).map((m) => ({ month: fmtMonth(m.month), ...m.by_platform })), [data]);
+  const monthly = useMemo(
+    () =>
+      (data?.by_month ?? []).map((m) => ({
+        month: fmtMonth(m.month),
+        ...(metric === "earnings" ? m.by_platform : metric === "payout" ? m.payout_by_platform : m.days_by_platform),
+      })),
+    [data, metric],
+  );
+  const fmtVal = (v: number) => (metric === "days" ? `${v} days` : inr(v));
+  const toggleFocus = (p: string) => setFocus((f) => (f === p ? null : p));
   const e = data?.engagement;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t("analytics")}
-        subtitle="Earnings & Engagement Intelligence — platform-wise and monthly views of your own records."
+        subtitle={t("analyticsSub")}
         actions={<FySelect value={fy} onChange={setFy} options={data?.available_fys ?? []} testId="analytics-fy-filter" />}
       />
-      {isError && <p className="text-sm text-red-600" data-testid="analytics-error">Couldn't load analytics.</p>}
+      {isError && <p className="text-sm text-red-600" data-testid="analytics-error">{t("loadError")}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {isLoading || !data ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32" />) : (
           <>
@@ -56,21 +71,47 @@ export default function Analytics() {
         )}
       </div>
 
+      {data && data.excluded_duplicates > 0 && (
+        <p className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-xs text-slate-700" data-testid="analytics-duplicates-note">
+          {data.excluded_duplicates} possible duplicate record(s) are counted only once until you review them in Reconciliation.
+        </p>
+      )}
       {data && data.record_count === 0 ? (
         <EmptyState testId="analytics-empty" title="No records for this period" body="Upload and confirm documents to see your earnings analytics." />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <Panel title={t("monthly")} className="lg:col-span-2" testId="analytics-monthly-chart">
+            <Panel
+              title={t("monthly")}
+              className="lg:col-span-2"
+              testId="analytics-monthly-chart"
+              action={
+                <Tabs value={metric} onValueChange={(v) => setMetric(String(v) as Metric)}>
+                  <TabsList data-testid="analytics-metric-tabs">
+                    <TabsTrigger value="earnings" data-testid="analytics-metric-earnings">{t("earningsLabel")}</TabsTrigger>
+                    <TabsTrigger value="payout" data-testid="analytics-metric-payout">{t("payoutLabel")}</TabsTrigger>
+                    <TabsTrigger value="days" data-testid="analytics-metric-days">{t("daysLabel")}</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              }
+            >
+              {focus && (
+                <button onClick={() => setFocus(null)} data-testid="analytics-clear-focus" className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100">
+                  {focus} <X className="size-3" aria-hidden="true" />
+                </button>
+              )}
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={monthly} margin={{ left: 0, right: 8, top: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                     <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => `₹${(v / 1000).toFixed(0)}k`} />
-                    <Tooltip formatter={(value: number, name: string) => [inr(value), name]} contentStyle={{ borderRadius: 12, border: "1px solid #E2E8F0" }} cursor={{ fill: "rgba(37,99,235,0.06)" }} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    {platforms.map((p, i) => <Bar key={p} dataKey={p} stackId="a" fill={PLATFORM_COLORS[i % PLATFORM_COLORS.length]} radius={i === platforms.length - 1 ? [6, 6, 0, 0] : 0} />)}
+                    <YAxis tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => (metric === "days" ? String(v) : `₹${(v / 1000).toFixed(0)}k`)} />
+                    <Tooltip formatter={(value: number, name: string) => [fmtVal(value), name]} contentStyle={{ borderRadius: 12, border: "1px solid #E2E8F0" }} cursor={{ fill: "rgba(37,99,235,0.06)" }} />
+                    <Legend wrapperStyle={{ fontSize: 12, cursor: "pointer" }} onClick={(e: { dataKey?: unknown }) => typeof e.dataKey === "string" && toggleFocus(e.dataKey)} />
+                    {platforms.map((p, i) => (
+                      <Bar key={p} dataKey={p} stackId="a" fill={PLATFORM_COLORS[i % PLATFORM_COLORS.length]} fillOpacity={focus && focus !== p ? 0.18 : 1}
+                        radius={i === platforms.length - 1 ? [6, 6, 0, 0] : 0} onClick={() => toggleFocus(p)} style={{ cursor: "pointer" }} />
+                    ))}
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -79,8 +120,11 @@ export default function Analytics() {
               <div className="h-48">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={data?.by_platform ?? []} dataKey="earnings" nameKey="platform" innerRadius={50} outerRadius={80} paddingAngle={3}>
-                      {(data?.by_platform ?? []).map((p, i) => <Cell key={p.platform} fill={PLATFORM_COLORS[i % PLATFORM_COLORS.length]} />)}
+                    <Pie data={data?.by_platform ?? []} dataKey="earnings" nameKey="platform" innerRadius={50} outerRadius={80} paddingAngle={3}
+                      onClick={(_: unknown, i: number) => { const p = data?.by_platform[i]; if (p) toggleFocus(p.platform); }} style={{ cursor: "pointer" }}>
+                      {(data?.by_platform ?? []).map((p, i) => (
+                        <Cell key={p.platform} fill={PLATFORM_COLORS[i % PLATFORM_COLORS.length]} fillOpacity={focus && focus !== p.platform ? 0.25 : 1} />
+                      ))}
                     </Pie>
                     <Tooltip formatter={(value: number, name: string) => [inr(value), name]} />
                   </PieChart>
@@ -88,9 +132,18 @@ export default function Analytics() {
               </div>
               <ul className="mt-3 space-y-2">
                 {data?.by_platform.map((p, i) => (
-                  <li key={p.platform} className="flex items-center justify-between text-sm" data-testid={`analytics-platform-row-${i}`}>
-                    <span className="flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: PLATFORM_COLORS[i % PLATFORM_COLORS.length] }} />{p.platform}</span>
-                    <span className="font-mono font-semibold">{inr(p.earnings)}</span>
+                  <li key={p.platform}>
+                    <button
+                      onClick={() => toggleFocus(p.platform)}
+                      data-testid={`analytics-platform-row-${i}`}
+                      className={cn("flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-slate-50", focus === p.platform && "bg-blue-50")}
+                    >
+                      <span className="flex items-center gap-2 text-left"><span className="size-2.5 shrink-0 rounded-full" style={{ background: PLATFORM_COLORS[i % PLATFORM_COLORS.length] }} />{p.platform}</span>
+                      <span className="text-right">
+                        <span className="block font-mono font-semibold">{inr(p.earnings)}</span>
+                        <span className="block text-[11px] text-slate-500">{data.total_earnings ? Math.round((p.earnings / data.total_earnings) * 100) : 0}% · {inr(p.confirmed_earnings)} {t("confirmedShort")}</span>
+                      </span>
+                    </button>
                   </li>
                 ))}
               </ul>

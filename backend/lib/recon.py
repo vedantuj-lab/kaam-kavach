@@ -65,7 +65,7 @@ async def compute_discrepancies(scope: dict, records: list[dict] | None = None) 
         diff = round(exp - r.get("net_payout", 0), 2)
         if abs(diff) >= 1:
             out.append(Discrepancy(
-                id=_key("diff", r["id"]), type="earnings_difference",
+                id=_key("diff", r["id"], f"{diff:.2f}"), type="earnings_difference",
                 title=f"Possible earnings difference of {inr(abs(diff))}",
                 platform=r["platform"], period=f"{r['period_start']} to {r['period_end']}",
                 amount=abs(diff),
@@ -134,17 +134,31 @@ METHODOLOGY = [
     "Earnings for a record = gross earnings + incentives − deductions, exactly as extracted from or entered for the worker's own documents.",
     "Total earnings add up every record in the selected financial year (April–March). Confirmed earnings include only records the worker has reviewed and confirmed.",
     "Net payout is the amount the document says was paid out; any gap between earnings and payout is shown in Reconciliation as a possible difference.",
+    "If two records look like duplicates (same platform, period and payout), only one copy is counted in totals until you review the duplicate in Reconciliation.",
     "Active days are taken from documents when available; one engagement credit = one recorded active day on a platform.",
     "Reference thresholds (90 days with one aggregator, 120 days across aggregators) are cited from draft rules under the Code on Social Security, 2020 for information only. KaamKavach does not determine or guarantee eligibility for any government benefit.",
     "'Officially Verified' is reserved for records backed by authorised evidence from the platform or a government system; KaamKavach never marks records verified on its own.",
 ]
 
 
-def build_analytics(recs_all: list[dict], fy: str) -> Analytics:
+def duplicate_extras(discrepancies: list[Discrepancy]) -> set[str]:
+    """Extra copies in an open 'possible duplicate' group: counted once until the worker reviews it."""
+    out: set[str] = set()
+    for d in discrepancies:
+        if d.type == "possible_duplicate" and d.status == "open":
+            out.update(d.record_ids[1:])
+    return out
+
+
+def build_analytics(recs_all: list[dict], fy: str, exclude: set[str] | None = None) -> Analytics:
     fys = sorted({fy_of(r["period_start"]) for r in recs_all}, reverse=True)
-    recs = [r for r in recs_all if in_fy(r, fy)]
+    exclude = exclude or set()
+    in_year = [r for r in recs_all if in_fy(r, fy)]
+    recs = [r for r in in_year if r["id"] not in exclude]
     plat: dict[str, dict] = {}
     months: dict[str, dict] = defaultdict(lambda: defaultdict(float))
+    m_payout: dict[str, dict] = defaultdict(lambda: defaultdict(float))
+    m_days: dict[str, dict] = defaultdict(lambda: defaultdict(int))
     for r in recs:
         e = earnings_of(r)
         conf = r["status"] in ("worker_confirmed", "officially_verified")
@@ -155,7 +169,10 @@ def build_analytics(recs_all: list[dict], fy: str) -> Analytics:
         p["n"] += 1
         p["days"] += r.get("active_days", 0)
         p["tasks"] += r.get("tasks_completed", 0)
-        months[r["period_start"][:7]][r["platform"]] += e
+        mk = r["period_start"][:7]
+        months[mk][r["platform"]] += e
+        m_payout[mk][r["platform"]] += r.get("net_payout", 0)
+        m_days[mk][r["platform"]] += r.get("active_days", 0)
     total = round(sum(p["earnings"] for p in plat.values()), 2)
     confirmed = round(sum(p["confirmed"] for p in plat.values()), 2)
     conf_days = sum(r.get("active_days", 0) for r in recs if r["status"] != "ai_extracted")
@@ -163,13 +180,16 @@ def build_analytics(recs_all: list[dict], fy: str) -> Analytics:
         fy=fy, available_fys=fys, total_earnings=total, confirmed_earnings=confirmed,
         pending_earnings=round(total - confirmed, 2),
         total_net_payout=round(sum(p["payout"] for p in plat.values()), 2), record_count=len(recs),
+        excluded_duplicates=len(in_year) - len(recs),
         by_platform=sorted([PlatformStat(platform=k, earnings=round(v["earnings"], 2),
                                          confirmed_earnings=round(v["confirmed"], 2),
                                          net_payout=round(v["payout"], 2), records=v["n"],
                                          active_days=v["days"], tasks_completed=v["tasks"])
                             for k, v in plat.items()], key=lambda s: -s.earnings),
         by_month=[MonthStat(month=m, earnings=round(sum(v.values()), 2),
-                            by_platform={k: round(x, 2) for k, x in v.items()})
+                            by_platform={k: round(x, 2) for k, x in v.items()},
+                            payout_by_platform={k: round(x, 2) for k, x in m_payout[m].items()},
+                            days_by_platform=dict(m_days[m]))
                   for m, v in sorted(months.items())],
         engagement=EngagementSummary(
             total_active_days=sum(p["days"] for p in plat.values()), confirmed_active_days=conf_days,

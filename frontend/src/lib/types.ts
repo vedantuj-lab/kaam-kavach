@@ -106,6 +106,8 @@ export interface MonthStat {
   month: string;
   earnings: number;
   by_platform: Record<string, number>;
+  payout_by_platform: Record<string, number>;
+  days_by_platform: Record<string, number>;
 }
 
 export interface EngagementSummary {
@@ -127,6 +129,7 @@ export interface Analytics {
   pending_earnings: number;
   total_net_payout: number;
   record_count: number;
+  excluded_duplicates: number;
   by_platform: PlatformStat[];
   by_month: MonthStat[];
   engagement: EngagementSummary;

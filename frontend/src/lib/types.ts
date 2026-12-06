@@ -189,3 +189,25 @@ export interface ChatMessage {
 }
 
 export type PrivacySummary = Record<"documents" | "records" | "notifications" | "chat_messages" | "discrepancy_reviews", number>;
+
+export interface PassportSummary {
+  worker: string;
+  is_sample: boolean;
+  fy: string;
+  language: string;
+  total_earnings: number;
+  confirmed_earnings: number;
+  record_count: number;
+  platform_count: number;
+  open_discrepancies: number;
+}
+
+export interface PassportCheck {
+  id: string;
+  created_at: string;
+  summary: PassportSummary;
+}
+
+export interface FileCheck {
+  match: boolean;
+}

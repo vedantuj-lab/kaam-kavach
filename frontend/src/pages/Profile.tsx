@@ -61,9 +61,9 @@ export default function Profile() {
                   <SelectContent><SelectItem value="en">English</SelectItem><SelectItem value="hi">हिंदी (Hindi)</SelectItem></SelectContent>
                 </Select>
               </div>
-              <label className="flex items-start gap-3 rounded-xl border bg-slate-50 p-3 text-sm sm:col-span-2">
+              <label className="flex items-start gap-3 rounded-xl border bg-stone-50 p-3 text-sm sm:col-span-2">
                 <Checkbox checked={f.consent_ai_processing} onCheckedChange={(c) => setF({ ...f, consent_ai_processing: !!c })} data-testid="profile-consent" />
-                <span className="text-slate-700">I agree that my uploaded documents are processed by AI (Google Gemini) solely to extract my work records.</span>
+                <span className="text-stone-700">I agree that my uploaded documents are processed by AI (Google Gemini) solely to extract my work records.</span>
               </label>
               <div className="sm:col-span-2">
                 <Button type="submit" disabled={save.isPending} data-testid="profile-save" className="rounded-full">
@@ -77,10 +77,10 @@ export default function Profile() {
               {user?.imageUrl && <img src={user.imageUrl} alt="" className="size-12 rounded-full" />}
               <div>
                 <div className="font-semibold" data-testid="profile-account-name">{user?.fullName}</div>
-                <div className="text-sm text-slate-500" data-testid="profile-account-email">{user?.primaryEmailAddress?.emailAddress}</div>
+                <div className="text-sm text-stone-500" data-testid="profile-account-email">{user?.primaryEmailAddress?.emailAddress}</div>
               </div>
             </div>
-            <p className="mt-4 text-xs text-slate-500">Your records are linked to this account only. Use the menu at the top right to manage your account or sign out.</p>
+            <p className="mt-4 text-xs text-stone-500">Your records are linked to this account only. Use the menu at the top right to manage your account or sign out.</p>
           </Panel>
         </div>
       )}

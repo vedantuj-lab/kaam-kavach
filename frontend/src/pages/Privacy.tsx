@@ -54,10 +54,10 @@ export default function Privacy() {
         ].map(([Icon, h, b]) => {
           const I = Icon as typeof ShieldCheck;
           return (
-            <div key={h as string} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <I className="size-5 text-teal-600" />
+            <div key={h as string} className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+              <I className="size-5 text-emerald-600" />
               <h3 className="mt-2 font-heading font-semibold">{h as string}</h3>
-              <p className="mt-1 text-sm text-slate-500">{b as string}</p>
+              <p className="mt-1 text-sm text-stone-500">{b as string}</p>
             </div>
           );
         })}
@@ -67,8 +67,8 @@ export default function Privacy() {
         <Panel title={`Stored in ${isSample ? "Sample Workspace" : "My Records"}`} testId="privacy-summary">
           <dl className="grid grid-cols-2 gap-3">
             {summary.data && Object.entries(summary.data).map(([k, v]) => (
-              <div key={k} className="rounded-xl bg-slate-50 p-3">
-                <dt className="text-xs capitalize text-slate-500">{k.replace(/_/g, " ")}</dt>
+              <div key={k} className="rounded-xl bg-stone-50 p-3">
+                <dt className="text-xs capitalize text-stone-500">{k.replace(/_/g, " ")}</dt>
                 <dd className="font-mono text-xl font-bold" data-testid={`privacy-count-${k}`}>{v}</dd>
               </div>
             ))}
@@ -89,15 +89,15 @@ export default function Privacy() {
         </Panel>
 
         <Panel title="Your documents" testId="privacy-documents">
-          {(docs.data ?? []).length === 0 && <p className="py-4 text-sm text-slate-500">No documents stored.</p>}
+          {(docs.data ?? []).length === 0 && <p className="py-4 text-sm text-stone-500">No documents stored.</p>}
           <ul className="divide-y">
             {docs.data?.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-3 py-2.5" data-testid={`privacy-doc-${d.id}`}>
                 <div className="flex min-w-0 items-center gap-2">
-                  <FileText className="size-4 shrink-0 text-blue-600" />
+                  <FileText className="size-4 shrink-0 text-emerald-600" />
                   <div className="min-w-0">
                     <div className="truncate text-sm font-medium">{d.filename}</div>
-                    <div className="text-xs text-slate-500">{fmtDate(d.uploaded_at)} · {d.record_count} record(s)</div>
+                    <div className="text-xs text-stone-500">{fmtDate(d.uploaded_at)} · {d.record_count} record(s)</div>
                   </div>
                 </div>
                 <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => delDoc.mutate(d.id)} disabled={delDoc.isPending} data-testid={`privacy-doc-delete-${d.id}`}>

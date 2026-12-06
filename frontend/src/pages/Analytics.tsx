@@ -72,7 +72,7 @@ export default function Analytics() {
       </div>
 
       {data && data.excluded_duplicates > 0 && (
-        <p className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-xs text-slate-700" data-testid="analytics-duplicates-note">
+        <p className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs text-stone-700" data-testid="analytics-duplicates-note">
           {data.excluded_duplicates} possible duplicate record(s) are counted only once until you review them in Reconciliation.
         </p>
       )}
@@ -96,17 +96,17 @@ export default function Analytics() {
               }
             >
               {focus && (
-                <button onClick={() => setFocus(null)} data-testid="analytics-clear-focus" className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100">
+                <button onClick={() => setFocus(null)} data-testid="analytics-clear-focus" className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100">
                   {focus} <X className="size-3" aria-hidden="true" />
                 </button>
               )}
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={monthly} margin={{ left: 0, right: 8, top: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                    <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => (metric === "days" ? String(v) : `₹${(v / 1000).toFixed(0)}k`)} />
-                    <Tooltip formatter={(value: number, name: string) => [fmtVal(value), name]} contentStyle={{ borderRadius: 12, border: "1px solid #E2E8F0" }} cursor={{ fill: "rgba(37,99,235,0.06)" }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E7E0D2" vertical={false} />
+                    <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#78716C" }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: "#78716C" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => (metric === "days" ? String(v) : `₹${(v / 1000).toFixed(0)}k`)} />
+                    <Tooltip formatter={(value: number, name: string) => [fmtVal(value), name]} contentStyle={{ borderRadius: 12, border: "1px solid #E7E0D2" }} cursor={{ fill: "rgba(4,120,87,0.06)" }} />
                     <Legend wrapperStyle={{ fontSize: 12, cursor: "pointer" }} onClick={(e: { dataKey?: unknown }) => typeof e.dataKey === "string" && toggleFocus(e.dataKey)} />
                     {platforms.map((p, i) => (
                       <Bar key={p} dataKey={p} stackId="a" fill={PLATFORM_COLORS[i % PLATFORM_COLORS.length]} fillOpacity={focus && focus !== p ? 0.18 : 1}
@@ -136,12 +136,12 @@ export default function Analytics() {
                     <button
                       onClick={() => toggleFocus(p.platform)}
                       data-testid={`analytics-platform-row-${i}`}
-                      className={cn("flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-slate-50", focus === p.platform && "bg-blue-50")}
+                      className={cn("flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-stone-50", focus === p.platform && "bg-emerald-50")}
                     >
                       <span className="flex items-center gap-2 text-left"><span className="size-2.5 shrink-0 rounded-full" style={{ background: PLATFORM_COLORS[i % PLATFORM_COLORS.length] }} />{p.platform}</span>
                       <span className="text-right">
                         <span className="block font-mono font-semibold">{inr(p.earnings)}</span>
-                        <span className="block text-[11px] text-slate-500">{data.total_earnings ? Math.round((p.earnings / data.total_earnings) * 100) : 0}% · {inr(p.confirmed_earnings)} {t("confirmedShort")}</span>
+                        <span className="block text-[11px] text-stone-500">{data.total_earnings ? Math.round((p.earnings / data.total_earnings) * 100) : 0}% · {inr(p.confirmed_earnings)} {t("confirmedShort")}</span>
                       </span>
                     </button>
                   </li>
@@ -158,23 +158,23 @@ export default function Analytics() {
                     {data?.by_platform.map((p, i) => (
                       <div key={p.platform}>
                         <div className="flex justify-between text-xs"><span className="font-medium">{p.platform}</span><span className="font-mono">{p.active_days} days · {p.tasks_completed} tasks</span></div>
-                        <div className="mt-1 h-2 rounded-full bg-slate-100">
+                        <div className="mt-1 h-2 rounded-full bg-stone-100">
                           <div className="h-full rounded-full" style={{ width: `${Math.min(100, (p.active_days / e.reference_single_platform_days) * 100)}%`, background: PLATFORM_COLORS[i % PLATFORM_COLORS.length] }} />
                         </div>
                       </div>
                     ))}
                   </div>
-                  <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600" data-testid="engagement-reference">
-                    <div className="mb-1 flex items-center gap-1.5 font-semibold text-slate-800"><Info className="size-3.5" /> Reference only</div>
+                  <div className="rounded-xl bg-stone-50 p-3 text-xs text-stone-600" data-testid="engagement-reference">
+                    <div className="mb-1 flex items-center gap-1.5 font-semibold text-stone-800"><Info className="size-3.5" /> Reference only</div>
                     Recorded: <b>{e.total_active_days}</b> active days across <b>{e.platforms_engaged}</b> platform(s) (highest on one platform: {e.max_days_single_platform}). Reference thresholds cited in draft rules: {e.reference_single_platform_days} days with one aggregator / {e.reference_multi_platform_days} days across aggregators. {e.note}
                   </div>
                 </div>
               )}
             </Panel>
-            <Panel title={<span className="flex items-center gap-2"><BookOpen className="size-4 text-blue-600" /> {t("methodology")}</span>} testId="methodology-panel">
-              <ol className="space-y-2.5 text-sm text-slate-600">
+            <Panel title={<span className="flex items-center gap-2"><BookOpen className="size-4 text-emerald-600" /> {t("methodology")}</span>} testId="methodology-panel">
+              <ol className="space-y-2.5 text-sm text-stone-600">
                 {data?.methodology.map((m, i) => (
-                  <li key={i} className="flex gap-2.5"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-blue-50 font-mono text-[10px] font-bold text-blue-700">{i + 1}</span>{m}</li>
+                  <li key={i} className="flex gap-2.5"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-emerald-50 font-mono text-[10px] font-bold text-emerald-700">{i + 1}</span>{m}</li>
                 ))}
               </ol>
             </Panel>

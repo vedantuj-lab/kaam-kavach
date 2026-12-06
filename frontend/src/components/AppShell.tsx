@@ -30,7 +30,7 @@ function WorkspaceToggle() {
   const { ws, setWs } = useWs();
   const { t } = useI18n();
   return (
-    <div className="flex items-center rounded-full border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold" role="group" aria-label="Workspace">
+    <div className="flex items-center rounded-full border border-stone-200 bg-stone-100 p-0.5 text-xs font-semibold" role="group" aria-label="Workspace">
       {(["real", "sample"] as const).map((w) => (
         <button
           key={w}
@@ -39,7 +39,7 @@ function WorkspaceToggle() {
           onClick={() => setWs(w)}
           className={cn(
             "flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-colors duration-150",
-            ws === w ? (w === "sample" ? "bg-amber-500 text-white shadow" : "bg-[#0B132B] text-white shadow") : "text-slate-600 hover:text-slate-900",
+            ws === w ? (w === "sample" ? "bg-amber-500 text-white shadow" : "bg-[#1C1917] text-white shadow") : "text-stone-600 hover:text-stone-900",
           )}
         >
           {w === "sample" && <FlaskConical className="size-3.5" aria-hidden="true" />}
@@ -58,7 +58,7 @@ function LanguageSwitch() {
       type="button"
       data-testid="language-switch"
       onClick={() => setLang(lang === "en" ? "hi" : "en")}
-      className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:text-blue-700"
+      className="flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition-colors hover:border-emerald-300 hover:text-emerald-700"
       aria-label="Switch language"
     >
       <Languages className="size-3.5" aria-hidden="true" />
@@ -86,7 +86,7 @@ function Notifications() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         data-testid="notifications-button"
-        className="relative grid size-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition-colors hover:text-blue-700"
+        className="relative grid size-9 place-items-center rounded-full border border-stone-200 bg-white text-stone-600 transition-colors hover:text-emerald-700"
         aria-label={t("notifications")}
       >
         <Bell className="size-4" aria-hidden="true" />
@@ -99,24 +99,24 @@ function Notifications() {
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between border-b px-4 py-3">
           <span className="font-heading text-sm font-semibold">{t("notifications")}</span>
-          <button data-testid="notifications-mark-read" className="text-xs font-medium text-blue-600 hover:underline" onClick={() => readAll.mutate()}>
+          <button data-testid="notifications-mark-read" className="text-xs font-medium text-emerald-600 hover:underline" onClick={() => readAll.mutate()}>
             {t("markAllRead")}
           </button>
         </div>
         <div className="max-h-80 overflow-y-auto" data-testid="notifications-list">
-          {(data ?? []).length === 0 && <p className="px-4 py-6 text-center text-sm text-slate-500">No notifications yet.</p>}
+          {(data ?? []).length === 0 && <p className="px-4 py-6 text-center text-sm text-stone-500">No notifications yet.</p>}
           {(data ?? []).map((n) => (
             <button
               key={n.id}
               data-testid={`notification-item-${n.id}`}
               onClick={() => { setOpen(false); if (n.link) navigate(n.link); }}
-              className={cn("block w-full border-b px-4 py-3 text-left transition-colors hover:bg-slate-50", !n.read && "bg-blue-50/50")}
+              className={cn("block w-full border-b px-4 py-3 text-left transition-colors hover:bg-stone-50", !n.read && "bg-emerald-50/50")}
             >
               <div className="flex items-center gap-2">
-                <span className={cn("size-2 rounded-full", n.kind === "warning" ? "bg-amber-500" : n.kind === "success" ? "bg-teal-500" : "bg-blue-500")} />
-                <span className="text-sm font-semibold text-slate-900">{n.title}</span>
+                <span className={cn("size-2 rounded-full", n.kind === "warning" ? "bg-amber-500" : n.kind === "success" ? "bg-emerald-500" : "bg-emerald-500")} />
+                <span className="text-sm font-semibold text-stone-900">{n.title}</span>
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">{n.body}</p>
+              <p className="mt-0.5 text-xs text-stone-500">{n.body}</p>
             </button>
           ))}
         </div>
@@ -131,12 +131,12 @@ export default function AppShell() {
   const loc = useLocation();
   const current = NAV.find((n) => (n.to === "/app" ? loc.pathname === "/app" : loc.pathname.startsWith(n.to)));
   return (
-    <div className="flex h-dvh overflow-hidden bg-slate-50">
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-800 bg-[#070D1E] text-slate-200 md:flex" data-testid="sidebar">
+    <div className="flex h-dvh overflow-hidden bg-stone-50">
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-stone-800 bg-[#0C0A09] text-stone-200 md:flex" data-testid="sidebar">
         <div>
           <div className="px-5 py-5">
             <Brand light />
-            <p className="mt-2 text-[11px] leading-snug text-slate-400">{t("tagline")}</p>
+            <p className="mt-2 text-[11px] leading-snug text-stone-400">{t("tagline")}</p>
           </div>
           <nav className="mt-2 space-y-1 px-3">
             {NAV.map((n) => (
@@ -148,7 +148,7 @@ export default function AppShell() {
                 className={({ isActive }) =>
                   cn(
                     "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-150",
-                    isActive ? "bg-[#2563EB] text-white shadow-lg shadow-blue-600/25" : "text-slate-400 hover:bg-white/5 hover:text-white",
+                    isActive ? "bg-[#047857] text-white shadow-lg shadow-emerald-600/25" : "text-stone-400 hover:bg-white/5 hover:text-white",
                   )
                 }
               >
@@ -158,17 +158,17 @@ export default function AppShell() {
             ))}
           </nav>
         </div>
-        <div className="m-3 rounded-xl border border-slate-800 bg-[#111C44] p-3 text-[11px] leading-relaxed text-slate-400">
-          <Lock className="mb-1 size-3.5 text-teal-400" aria-hidden="true" />
+        <div className="m-3 rounded-xl border border-stone-800 bg-[#292524] p-3 text-[11px] leading-relaxed text-stone-400">
+          <Lock className="mb-1 size-3.5 text-amber-400" aria-hidden="true" />
           Your documents are private to your account. KaamKavach never marks records officially verified without authorised evidence.
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/80 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-stone-200 bg-white/80 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <Brand className="md:hidden [&_.leading-tight]:hidden sm:[&_.leading-tight]:block" />
-            <span className="hidden font-heading text-sm font-semibold text-slate-500 md:block" data-testid="topbar-section">
+            <span className="hidden font-heading text-sm font-semibold text-stone-500 md:block" data-testid="topbar-section">
               {current ? t(current.key) : ""}
             </span>
           </div>
@@ -199,14 +199,14 @@ export default function AppShell() {
         </main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t border-slate-800 bg-[#070D1E]/95 px-2 py-2 backdrop-blur-lg md:hidden" data-testid="mobile-nav">
+      <nav className="fixed inset-x-0 bottom-0 z-50 flex justify-around border-t border-stone-800 bg-[#0C0A09]/95 px-2 py-2 backdrop-blur-lg md:hidden" data-testid="mobile-nav">
         {NAV.filter((n) => n.mobile).map((n) => (
           <NavLink
             key={n.to}
             to={n.to}
             end={n.to === "/app"}
             data-testid={`mobile-nav-${n.key}`}
-            className={({ isActive }) => cn("flex flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-[10px] font-medium", isActive ? "text-white" : "text-slate-400")}
+            className={({ isActive }) => cn("flex flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-[10px] font-medium", isActive ? "text-white" : "text-stone-400")}
           >
             <n.icon className="size-5" aria-hidden="true" />
             <span className="max-w-16 truncate">{t(n.key)}</span>
@@ -224,7 +224,7 @@ function MobileMore() {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger data-testid="mobile-nav-more" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-400">
+      <PopoverTrigger data-testid="mobile-nav-more" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium text-stone-400">
         <span className="grid size-5 place-items-center text-base leading-none">⋯</span>
         More
       </PopoverTrigger>
@@ -234,7 +234,7 @@ function MobileMore() {
             key={n.to}
             data-testid={`mobile-more-${n.key}`}
             onClick={() => { setOpen(false); navigate(n.to); }}
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-stone-700 hover:bg-stone-100"
           >
             <n.icon className="size-4" aria-hidden="true" />
             {t(n.key)}

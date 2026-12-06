@@ -16,4 +16,4 @@ export const pct = (v: number | null | undefined) => `${Math.round((v ?? 0) * 10
 export const earningsOf = (r: { gross_earnings: number; incentives: number; deductions: number }) =>
   Math.round((r.gross_earnings + r.incentives - r.deductions) * 100) / 100;
 
-export const PLATFORM_COLORS = ["#2563EB", "#0D9488", "#0B132B", "#38BDF8", "#F59E0B", "#8B5CF6", "#EC4899"];
+export const PLATFORM_COLORS = ["#047857", "#D97706", "#1C1917", "#34D399", "#B45309", "#78716C", "#A8A29E"];

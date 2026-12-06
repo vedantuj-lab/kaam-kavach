@@ -26,7 +26,7 @@ function RichText({ text }: { text: string }) {
         if (p.startsWith("**") && p.endsWith("**")) return <strong key={i}>{p.slice(2, -2)}</strong>;
         if (/^\[(R|D)\d+/.test(p))
           return (
-            <span key={i} className="mx-0.5 inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 align-middle text-[11px] font-medium text-blue-700" data-testid="assistant-citation">
+            <span key={i} className="mx-0.5 inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 align-middle text-[11px] font-medium text-emerald-700" data-testid="assistant-citation">
               <FileText className="size-3" /> {p.slice(1, -1)}
             </span>
           );
@@ -84,17 +84,17 @@ export default function Assistant() {
           <Button variant="outline" size="sm" onClick={() => clear.mutate()} data-testid="assistant-clear"><Trash2 className="size-3.5" /> Clear</Button>
         )}
       />
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6" data-testid="assistant-messages">
           {messages.length === 0 && !pendingUser && (
             <div className="mx-auto max-w-lg py-8 text-center">
-              <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#0D9488] text-white shadow-lg"><Bot className="size-7" /></div>
+              <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-[#047857] to-[#059669] text-white shadow-lg"><Bot className="size-7" /></div>
               <h2 className="mt-4 font-heading text-xl font-semibold">Ask about your work record</h2>
-              <p className="mt-1 text-sm text-slate-500">{isSample ? "You're in the Sample Workspace — answers use fictional demo data." : "Answers use only the documents and records in your account."}</p>
+              <p className="mt-1 text-sm text-stone-500">{isSample ? "You're in the Sample Workspace — answers use fictional demo data." : "Answers use only the documents and records in your account."}</p>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 {SUGGESTIONS[lang].map((s, i) => (
-                  <button key={s} onClick={() => submit(s)} data-testid={`assistant-suggestion-${i}`} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-sm text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50">
-                    <Sparkles className="mb-1 size-3.5 text-blue-600" /> {s}
+                  <button key={s} onClick={() => submit(s)} data-testid={`assistant-suggestion-${i}`} className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-left text-sm text-stone-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50">
+                    <Sparkles className="mb-1 size-3.5 text-emerald-600" /> {s}
                   </button>
                 ))}
               </div>
@@ -104,12 +104,12 @@ export default function Assistant() {
           {pendingUser && !messages.some((m) => m.role === "user" && m.content === pendingUser && streaming === null) && <Bubble role="user" text={pendingUser} />}
           {streaming !== null && (
             streaming === "" ? (
-              <div className="flex items-center gap-2 text-sm text-slate-500" data-testid="assistant-thinking"><Loader2 className="size-4 animate-spin" /> Reading your records…</div>
+              <div className="flex items-center gap-2 text-sm text-stone-500" data-testid="assistant-thinking"><Loader2 className="size-4 animate-spin" /> Reading your records…</div>
             ) : <Bubble role="assistant" text={streaming} testId="assistant-streaming" />
           )}
           <div ref={endRef} />
         </div>
-        <form className="flex items-end gap-2 border-t bg-slate-50/60 p-3" onSubmit={(e) => { e.preventDefault(); submit(input); }}>
+        <form className="flex items-end gap-2 border-t bg-stone-50/60 p-3" onSubmit={(e) => { e.preventDefault(); submit(input); }}>
           <Textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -132,10 +132,10 @@ function Bubble({ role, text, testId }: { role: "user" | "assistant"; text: stri
   const mine = role === "user";
   return (
     <div className={cn("flex gap-3", mine && "flex-row-reverse")} data-testid={testId ?? `assistant-message-${role}`}>
-      <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", mine ? "bg-slate-200 text-slate-700" : "bg-[#0B132B] text-teal-300")}>
+      <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", mine ? "bg-stone-200 text-stone-700" : "bg-[#1C1917] text-amber-300")}>
         {mine ? <User className="size-4" /> : <Bot className="size-4" />}
       </span>
-      <div className={cn("max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed", mine ? "rounded-tr-sm bg-[#2563EB] text-white" : "rounded-tl-sm border border-slate-200 bg-slate-50 text-slate-800")}>
+      <div className={cn("max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed", mine ? "rounded-tr-sm bg-[#047857] text-white" : "rounded-tl-sm border border-stone-200 bg-stone-50 text-stone-800")}>
         {mine ? text : <RichText text={text} />}
       </div>
     </div>

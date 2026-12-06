@@ -9,6 +9,8 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from lib.recon import earnings_of, inr
@@ -16,96 +18,167 @@ from models.schemas import Analytics, Discrepancy
 
 pdfmetrics.registerFont(TTFont("DV", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
 pdfmetrics.registerFont(TTFont("DVB", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"))
+# FreeSans covers Devanagari + ₹; shapable=True (with uharfbuzz) renders conjuncts and matras correctly.
+pdfmetrics.registerFont(TTFont("FS", "/usr/share/fonts/truetype/freefont/FreeSans.ttf", shapable=True))
+pdfmetrics.registerFont(TTFont("FSB", "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf", shapable=True))
 
-NAVY = colors.HexColor("#0B132B")
-BLUE = colors.HexColor("#2563EB")
-TEAL = colors.HexColor("#0D9488")
-MUTED = colors.HexColor("#475569")
-LINE = colors.HexColor("#E2E8F0")
+NAVY = colors.HexColor("#1C1917")   # charcoal
+BLUE = colors.HexColor("#047857")   # emerald
+TEAL = colors.HexColor("#B45309")   # amber
+MUTED = colors.HexColor("#57534E")
+LINE = colors.HexColor("#E7E0D2")
+IVORY = colors.HexColor("#FAF7F0")
 
-S = {
-    "title": ParagraphStyle("t", fontName="DVB", fontSize=20, textColor=NAVY, leading=24),
-    "sub": ParagraphStyle("s", fontName="DV", fontSize=9.5, textColor=MUTED, leading=13),
-    "h": ParagraphStyle("h", fontName="DVB", fontSize=12, textColor=BLUE, spaceBefore=10, spaceAfter=4),
-    "b": ParagraphStyle("b", fontName="DV", fontSize=8.5, textColor=NAVY, leading=11.5),
-    "warn": ParagraphStyle("w", fontName="DV", fontSize=8.5, textColor=colors.HexColor("#92400E"), leading=11.5,
-                           backColor=colors.HexColor("#FEF3C7"), borderPadding=6),
+
+def _styles(lang: str) -> dict:
+    reg, bold, sh = ("FS", "FSB", 1) if lang == "hi" else ("DV", "DVB", 0)
+    return {
+        "title": ParagraphStyle("t", fontName=bold, fontSize=20, textColor=NAVY, leading=26, shaping=sh),
+        "sub": ParagraphStyle("s", fontName=reg, fontSize=9.5, textColor=MUTED, leading=13, shaping=sh),
+        "h": ParagraphStyle("h", fontName=bold, fontSize=12, textColor=BLUE, spaceBefore=10, spaceAfter=4, leading=16, shaping=sh),
+        "b": ParagraphStyle("b", fontName=reg, fontSize=8.5, textColor=NAVY, leading=12, shaping=sh),
+        "hh": ParagraphStyle("hh", fontName=bold, fontSize=8.5, textColor=colors.white, leading=12, shaping=sh),
+        "warn": ParagraphStyle("w", fontName=reg, fontSize=8.5, textColor=colors.HexColor("#92400E"), leading=12,
+                               backColor=colors.HexColor("#FEF3C7"), borderPadding=6, shaping=sh),
+    }
+
+
+S = _styles("en")
+
+L = {
+    "en": {
+        "sample": "SAMPLE WORKSPACE — FICTIONAL DEMONSTRATION DATA. NOT A REAL WORKER RECORD.",
+        "title": "KaamKavach AI · Work Evidence Passport", "tag": "Your Work. Your Records. Your Rights.",
+        "pid": "Passport ID", "gen": "Generated", "fy": "Financial year", "ally": "All years",
+        "worker": "Worker", "wcols": ["Name", "City / State", "Work type", "Platforms"],
+        "summary": "Earnings summary", "scols": ["Total earnings", "Worker-confirmed", "Pending confirmation", "Reported net payouts", "Records"],
+        "plat": "Platform-wise earnings & engagement", "pcols": ["Platform", "Earnings", "Confirmed", "Net payout", "Active days", "Tasks"],
+        "eng": "Engagement credits: {d} recorded active days ({c} confirmed) across {p} platform(s).",
+        "dup": "Note: {n} possible duplicate record(s) are listed below but counted only once in the totals until reviewed by the worker.",
+        "recs": "Engagement records with source references", "rcols": ["Platform", "Period", "Earnings", "Payout", "Days", "Status", "Source"],
+        "none": "No records", "manual": "Manual entry", "edited": " (edited)",
+        "disc": "Possible discrepancies", "dcols": ["Type", "Platform / period", "Calculation", "Status"],
+        "nodisc": "No possible discrepancies detected in the selected records.", "method": "Methodology",
+        "status": {"ai_extracted": "AI Extracted", "worker_confirmed": "Worker Confirmed", "officially_verified": "Officially Verified"},
+        "dstatus": {"open": "Open", "resolved": "Resolved", "dismissed": "Dismissed"},
+        "qr": "Scan to check authenticity", "verify": "Verify at",
+        "disclaimer": ("DISCLAIMER: This Work Evidence Passport is a personal record compiled from documents provided by the worker and "
+                       "information extracted with AI assistance and reviewed by the worker. It is NOT an official government certificate, "
+                       "not issued or endorsed by any platform or authority, and does not guarantee eligibility for any government benefit, "
+                       "loan or scheme. Status labels: 'AI Extracted' = not yet reviewed; 'Worker Confirmed' = reviewed by the worker; "
+                       "'Officially Verified' = only when backed by authorised evidence. The QR check only confirms that this file "
+                       "was generated by KaamKavach AI and has not been altered — not that the underlying figures are officially verified."),
+    },
+    "hi": {
+        "sample": "नमूना वर्कस्पेस — काल्पनिक प्रदर्शन डेटा। यह किसी वास्तविक श्रमिक का रिकॉर्ड नहीं है।",
+        "title": "कामकवच एआई · कार्य साक्ष्य पासपोर्ट", "tag": "आपका काम। आपके रिकॉर्ड। आपके अधिकार।",
+        "pid": "पासपोर्ट आईडी", "gen": "बनाया गया", "fy": "वित्तीय वर्ष", "ally": "सभी वर्ष",
+        "worker": "श्रमिक", "wcols": ["नाम", "शहर / राज्य", "काम का प्रकार", "प्लेटफ़ॉर्म"],
+        "summary": "कमाई का सारांश", "scols": ["कुल कमाई", "श्रमिक द्वारा पुष्टि", "पुष्टि बाकी", "दर्ज शुद्ध भुगतान", "रिकॉर्ड"],
+        "plat": "प्लेटफ़ॉर्म-वार कमाई और जुड़ाव", "pcols": ["प्लेटफ़ॉर्म", "कमाई", "पुष्टि", "शुद्ध भुगतान", "सक्रिय दिन", "कार्य"],
+        "eng": "जुड़ाव क्रेडिट: {p} प्लेटफ़ॉर्म पर {d} दर्ज सक्रिय दिन ({c} पुष्टि)।",
+        "dup": "नोट: {n} संभावित डुप्लिकेट रिकॉर्ड नीचे दिखाए गए हैं, पर श्रमिक की समीक्षा तक कुल में केवल एक बार गिने गए हैं।",
+        "recs": "स्रोत संदर्भ सहित जुड़ाव रिकॉर्ड", "rcols": ["प्लेटफ़ॉर्म", "अवधि", "कमाई", "भुगतान", "दिन", "स्थिति", "स्रोत"],
+        "none": "कोई रिकॉर्ड नहीं", "manual": "मैन्युअल प्रविष्टि", "edited": " (संपादित)",
+        "disc": "संभावित अंतर", "dcols": ["प्रकार", "प्लेटफ़ॉर्म / अवधि", "गणना", "स्थिति"],
+        "nodisc": "चुने गए रिकॉर्ड में कोई संभावित अंतर नहीं मिला।", "method": "गणना पद्धति",
+        "status": {"ai_extracted": "एआई द्वारा निकाला गया", "worker_confirmed": "श्रमिक द्वारा पुष्टि", "officially_verified": "आधिकारिक रूप से सत्यापित"},
+        "dstatus": {"open": "खुला", "resolved": "हल हुआ", "dismissed": "कोई समस्या नहीं"},
+        "qr": "प्रामाणिकता जाँचने के लिए स्कैन करें", "verify": "यहाँ सत्यापित करें",
+        "disclaimer": ("अस्वीकरण: यह कार्य साक्ष्य पासपोर्ट श्रमिक द्वारा दिए गए दस्तावेज़ों और एआई की सहायता से निकाली गई, श्रमिक द्वारा "
+                       "जाँची गई जानकारी से बना एक व्यक्तिगत रिकॉर्ड है। यह कोई आधिकारिक सरकारी प्रमाणपत्र नहीं है, किसी प्लेटफ़ॉर्म या "
+                       "प्राधिकरण द्वारा जारी या समर्थित नहीं है, और किसी भी सरकारी लाभ, ऋण या योजना की पात्रता की गारंटी नहीं देता। "
+                       "'आधिकारिक रूप से सत्यापित' स्थिति केवल अधिकृत साक्ष्य होने पर ही दी जाती है। क्यूआर जाँच केवल यह पुष्टि करती है कि "
+                       "यह फ़ाइल कामकवच एआई द्वारा बनाई गई है और बदली नहीं गई है — यह नहीं कि आँकड़े आधिकारिक रूप से सत्यापित हैं।"),
+    },
 }
-STATUS = {"ai_extracted": "AI Extracted", "worker_confirmed": "Worker Confirmed", "officially_verified": "Officially Verified"}
+STATUS = L["en"]["status"]
+
+
+def _qr(url: str, size: float = 26 * mm) -> Drawing:
+    w = QrCodeWidget(url)
+    x1, y1, x2, y2 = w.getBounds()
+    d = Drawing(size, size, transform=[size / (x2 - x1), 0, 0, size / (y2 - y1), 0, 0])
+    d.add(w)
+    return d
 
 
 def _table(rows, widths, header_bg=NAVY):
-    t = Table([[Paragraph(str(c), S["b"]) for c in r] for r in rows], colWidths=widths, repeatRows=1)
+    t = Table([[Paragraph(str(c), S["hh"] if ri == 0 else S["b"]) for c in r] for ri, r in enumerate(rows)],
+              colWidths=widths, repeatRows=1)
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), header_bg),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("GRID", (0, 0), (-1, -1), 0.4, LINE),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, IVORY]),
     ]))
-    for i in range(len(rows[0])):
-        t._cellvalues[0][i].style = ParagraphStyle("hh", parent=S["b"], textColor=colors.white, fontName="DVB")
     return t
 
 
 def build_passport(profile: dict, records: list[dict], analytics: Analytics, discrepancies: list[Discrepancy],
-                   is_sample: bool, passport_id: str) -> bytes:
+                   is_sample: bool, passport_id: str, lang: str = "en", verify_url: str | None = None) -> bytes:
+    global S
+    lang = "hi" if lang == "hi" else "en"
+    S, T = _styles(lang), L[lang]
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm, topMargin=14 * mm,
                             bottomMargin=14 * mm, title="KaamKavach Work Evidence Passport")
     gen = datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
     el = []
     if is_sample:
-        el += [Paragraph("SAMPLE WORKSPACE — FICTIONAL DEMONSTRATION DATA. NOT A REAL WORKER RECORD.", S["warn"]), Spacer(1, 8)]
+        el += [Paragraph(T["sample"], S["warn"]), Spacer(1, 8)]
+    head = [Paragraph(T["title"], S["title"]),
+            Paragraph(f"{T['tag']} &nbsp;|&nbsp; {T['pid']}: {passport_id} &nbsp;|&nbsp; {T['gen']}: {gen} "
+                      f"&nbsp;|&nbsp; {T['fy']}: {analytics.fy if analytics.fy != 'all' else T['ally']}", S["sub"])]
+    if verify_url:
+        qr_cell = [_qr(verify_url), Paragraph(T["qr"], S["sub"])]
+        ht = Table([[head, qr_cell]], colWidths=[146 * mm, 32 * mm])
+        ht.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+        el.append(ht)
+    else:
+        el += head
+    eng = analytics.engagement
     el += [
-        Paragraph("KaamKavach AI · Work Evidence Passport", S["title"]),
-        Paragraph(f"Your Work. Your Records. Your Rights. &nbsp;|&nbsp; Passport ID: {passport_id} &nbsp;|&nbsp; Generated: {gen} "
-                  f"&nbsp;|&nbsp; Financial year: {analytics.fy if analytics.fy != 'all' else 'All years'}", S["sub"]),
         Spacer(1, 8),
-        Paragraph("Worker", S["h"]),
-        _table([["Name", "City / State", "Work type", "Platforms"],
+        Paragraph(T["worker"], S["h"]),
+        _table([T["wcols"],
                 [profile.get("full_name") or "—", ", ".join(x for x in [profile.get("city"), profile.get("state")] if x) or "—",
                  profile.get("work_type") or "—", str(len(analytics.by_platform))]], [45 * mm, 45 * mm, 45 * mm, 43 * mm], TEAL),
-        Paragraph("Earnings summary", S["h"]),
-        _table([["Total earnings", "Worker-confirmed", "Pending confirmation", "Reported net payouts", "Records"],
+        Paragraph(T["summary"], S["h"]),
+        _table([T["scols"],
                 [inr(analytics.total_earnings), inr(analytics.confirmed_earnings), inr(analytics.pending_earnings),
                  inr(analytics.total_net_payout), str(analytics.record_count)]], [36 * mm] * 4 + [34 * mm]),
-        Paragraph("Platform-wise earnings & engagement", S["h"]),
-        _table([["Platform", "Earnings", "Confirmed", "Net payout", "Active days", "Tasks"]] +
+        Paragraph(T["plat"], S["h"]),
+        _table([T["pcols"]] +
                [[p.platform, inr(p.earnings), inr(p.confirmed_earnings), inr(p.net_payout), str(p.active_days), str(p.tasks_completed)]
                 for p in analytics.by_platform], [44 * mm, 28 * mm, 28 * mm, 28 * mm, 25 * mm, 25 * mm]),
         Spacer(1, 4),
-        Paragraph(f"Engagement credits: {analytics.engagement.total_active_days} recorded active days "
-                  f"({analytics.engagement.confirmed_active_days} confirmed) across {analytics.engagement.platforms_engaged} platform(s). "
-                  f"{analytics.engagement.note}", S["b"]),
+        Paragraph(T["eng"].format(d=eng.total_active_days, c=eng.confirmed_active_days, p=eng.platforms_engaged)
+                  + ("" if lang == "hi" else f" {eng.note}"), S["b"]),
     ]
     if analytics.excluded_duplicates:
-        el.append(Paragraph(f"Note: {analytics.excluded_duplicates} possible duplicate record(s) are listed below but counted only once "
-                            "in the totals until reviewed by the worker.", S["b"]))
+        el.append(Paragraph(T["dup"].format(n=analytics.excluded_duplicates), S["b"]))
+    rows = [[r["platform"], f"{r['period_start']} → {r['period_end']}", inr(earnings_of(r)), inr(r["net_payout"]),
+             str(r.get("active_days", 0)), T["status"][r["status"]] + (T["edited"] if r.get("worker_edited") else ""),
+             f"{r.get('source_filename') or T['manual']}{(' p.' + str(r['source_page'])) if r.get('source_page') else ''}"]
+            for r in records] or [[T["none"], "", "", "", "", "", ""]]
     el += [
-        Paragraph("Engagement records with source references", S["h"]),
-        _table([["Platform", "Period", "Earnings", "Payout", "Days", "Status", "Source"]] +
-               [[r["platform"], f"{r['period_start']} → {r['period_end']}", inr(earnings_of(r)), inr(r["net_payout"]),
-                 str(r.get("active_days", 0)), STATUS[r["status"]] + (" (edited)" if r.get("worker_edited") else ""),
-                 f"{r.get('source_filename') or 'Manual entry'}{(' p.' + str(r['source_page'])) if r.get('source_page') else ''}"]
-                for r in records] if records else [["Platform", "Period", "Earnings", "Payout", "Days", "Status", "Source"],
-                                                   ["No records", "", "", "", "", "", ""]],
-               [26 * mm, 33 * mm, 20 * mm, 20 * mm, 11 * mm, 28 * mm, 40 * mm]),
-        Paragraph("Possible discrepancies", S["h"]),
+        Paragraph(T["recs"], S["h"]),
+        _table([T["rcols"]] + rows, [26 * mm, 33 * mm, 20 * mm, 20 * mm, 14 * mm, 28 * mm, 37 * mm]),
+        Paragraph(T["disc"], S["h"]),
     ]
     if discrepancies:
-        el.append(_table([["Type", "Platform / period", "Calculation", "Status"]] +
+        el.append(_table([T["dcols"]] +
                          [[d.title, f"{d.platform}<br/>{d.period}", d.calculation,
-                           d.status.capitalize() + (f": {d.resolution_note}" if d.resolution_note else "")] for d in discrepancies],
+                           T["dstatus"].get(d.status, d.status) + (f": {d.resolution_note}" if d.resolution_note else "")]
+                          for d in discrepancies],
                          [38 * mm, 36 * mm, 76 * mm, 28 * mm]))
     else:
-        el.append(Paragraph("No possible discrepancies detected in the selected records.", S["b"]))
-    el += [Paragraph("Methodology", S["h"])] + [Paragraph(f"• {m}", S["b"]) for m in analytics.methodology]
-    el += [Spacer(1, 10), Paragraph(
-        "DISCLAIMER: This Work Evidence Passport is a personal record compiled from documents provided by the worker and "
-        "information extracted with AI assistance and reviewed by the worker. It is NOT an official government certificate, "
-        "not issued or endorsed by any platform or authority, and does not guarantee eligibility for any government benefit, "
-        "loan or scheme. Status labels: 'AI Extracted' = not yet reviewed; 'Worker Confirmed' = reviewed by the worker; "
-        "'Officially Verified' = only when backed by authorised evidence.", S["warn"])]
+        el.append(Paragraph(T["nodisc"], S["b"]))
+    el += [Paragraph(T["method"], S["h"])] + [Paragraph(f"• {m}", S["b"]) for m in analytics.methodology]
+    if verify_url:
+        el.append(Paragraph(f"{T['verify']}: {verify_url}", S["sub"]))
+    el += [Spacer(1, 10), Paragraph(T["disclaimer"], S["warn"])]
     doc.build(el)
     return buf.getvalue()

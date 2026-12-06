@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from lib.ai import assistant_chat, assistant_system
 from lib.ctx import Ctx, clean, get_ctx
 from lib.db import db
-from lib.recon import build_analytics, compute_discrepancies, earnings_of, load_records
+from lib.recon import build_analytics, compute_discrepancies, duplicate_extras, earnings_of, load_records
 from models.schemas import ChatBody, ChatMessage
 
 router = APIRouter(tags=["assistant"])
@@ -22,7 +22,7 @@ async def _context(ctx: Ctx) -> str:
     recs = await load_records(ctx.scope)
     docs = await db.documents.find(ctx.scope, {"_id": 0}).sort("uploaded_at", 1).to_list(200)
     disc = await compute_discrepancies(ctx.scope, recs)
-    a = build_analytics(recs, "all")
+    a = build_analytics(recs, "all", duplicate_extras(disc))
     lines = [f"Workspace: {'SAMPLE (fictional demo data — say so when answering)' if ctx.ws == 'sample' else 'Worker real records'}"]
     lines.append("DOCUMENTS:")
     for i, d in enumerate(docs, 1):
@@ -35,7 +35,9 @@ async def _context(ctx: Ctx) -> str:
             f"deductions={r['deductions']} earnings={earnings_of(r)} net_payout={r['net_payout']} days={r.get('active_days', 0)} "
             f"tasks={r.get('tasks_completed', 0)} status={r['status']}")
     lines.append(f"TOTALS: total_earnings={a.total_earnings} confirmed={a.confirmed_earnings} pending={a.pending_earnings} "
-                 f"net_payout={a.total_net_payout} active_days={a.engagement.total_active_days} by_fy_available={a.available_fys}")
+                 f"net_payout={a.total_net_payout} active_days={a.engagement.total_active_days} by_fy_available={a.available_fys}"
+                 + (f" (totals count {a.excluded_duplicates} possible-duplicate record(s) only once until the worker reviews them)"
+                    if a.excluded_duplicates else ""))
     lines.append("PLATFORMS: " + "; ".join(f"{p.platform}={p.earnings} ({p.records} records)" for p in a.by_platform))
     lines.append("POSSIBLE DISCREPANCIES:")
     for d in disc:

@@ -123,9 +123,9 @@ export default function Ledger() {
         actions={<Button onClick={() => setAdding(true)} data-testid="ledger-add-record" variant="outline" className="rounded-full"><Plus className="size-4" /> {t("addRecord")}</Button>}
       />
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm lg:flex-row lg:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
           <Input placeholder={t("search")} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" data-testid="ledger-search-input" />
         </div>
         <Select value={platform} onValueChange={(v: string) => setPlatform(v)}>
@@ -147,10 +147,10 @@ export default function Ledger() {
         </Select>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-600">
-        <span data-testid="ledger-count"><b className="font-mono text-slate-900">{rows.length}</b> record(s)</span>
-        <span data-testid="ledger-total">Earnings shown: <b className="font-mono text-slate-900">{inr(total)}</b></span>
-        <span className="flex items-center gap-1.5 text-xs text-slate-500"><Info className="size-3.5" /> “Officially Verified” is only shown when authorised evidence exists.</span>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-stone-600">
+        <span data-testid="ledger-count"><b className="font-mono text-stone-900">{rows.length}</b> record(s)</span>
+        <span data-testid="ledger-total">Earnings shown: <b className="font-mono text-stone-900">{inr(total)}</b></span>
+        <span className="flex items-center gap-1.5 text-xs text-stone-500"><Info className="size-3.5" /> “Officially Verified” is only shown when authorised evidence exists.</span>
       </div>
 
       {isError && <p className="text-sm text-red-600" data-testid="ledger-error">{t("loadError")}</p>}
@@ -161,26 +161,26 @@ export default function Ledger() {
         <ul className="space-y-3 md:hidden" data-testid="ledger-mobile-list">
           {rows.map((r) => (
             <li key={r.id}>
-              <button onClick={() => setSelected(r)} data-testid={`ledger-card-${r.id}`} className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-shadow active:shadow-md">
+              <button onClick={() => setSelected(r)} data-testid={`ledger-card-${r.id}`} className="w-full rounded-2xl border border-stone-200 bg-white p-4 text-left shadow-sm transition-shadow active:shadow-md">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="truncate font-semibold text-slate-900">{r.platform}</div>
-                    <div className="text-xs text-slate-500">{fmtDate(r.period_start)} – {fmtDate(r.period_end)}</div>
+                    <div className="truncate font-semibold text-stone-900">{r.platform}</div>
+                    <div className="text-xs text-stone-500">{fmtDate(r.period_start)} – {fmtDate(r.period_end)}</div>
                   </div>
-                  <span className="font-mono font-bold text-slate-900">{inr(earningsOf(r))}</span>
+                  <span className="font-mono font-bold text-stone-900">{inr(earningsOf(r))}</span>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
-                  <span className="truncate text-[11px] text-slate-500">{r.source_filename ?? "Manual entry"}{r.source_page ? ` · p.${r.source_page}` : ""}</span>
+                  <span className="truncate text-[11px] text-stone-500">{r.source_filename ?? "Manual entry"}{r.source_page ? ` · p.${r.source_page}` : ""}</span>
                   <StatusBadge status={r.status} />
                 </div>
               </button>
             </li>
           ))}
         </ul>
-        <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
+        <div className="hidden overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm md:block">
           <Table data-testid="ledger-table">
             <TableHeader>
-              <TableRow className="bg-slate-50">
+              <TableRow className="bg-stone-50">
                 <TableHead>Platform</TableHead>
                 <TableHead>Reporting period</TableHead>
                 <TableHead className="text-right">Earnings</TableHead>
@@ -191,12 +191,12 @@ export default function Ledger() {
             </TableHeader>
             <TableBody>
               {rows.map((r) => (
-                <TableRow key={r.id} className="cursor-pointer transition-colors hover:bg-blue-50/40" onClick={() => setSelected(r)} data-testid={`ledger-row-${r.id}`}>
-                  <TableCell className="font-semibold text-slate-900">{r.platform}</TableCell>
-                  <TableCell className="text-slate-600">{fmtDate(r.period_start)} – {fmtDate(r.period_end)}</TableCell>
+                <TableRow key={r.id} className="cursor-pointer transition-colors hover:bg-emerald-50/40" onClick={() => setSelected(r)} data-testid={`ledger-row-${r.id}`}>
+                  <TableCell className="font-semibold text-stone-900">{r.platform}</TableCell>
+                  <TableCell className="text-stone-600">{fmtDate(r.period_start)} – {fmtDate(r.period_end)}</TableCell>
                   <TableCell className="text-right font-mono font-semibold">{inr(earningsOf(r))}</TableCell>
                   <TableCell className="hidden text-right font-mono md:table-cell">{inr(r.net_payout)}</TableCell>
-                  <TableCell className="hidden max-w-48 truncate text-xs text-slate-500 lg:table-cell">{r.source_filename ?? "Manual entry"}{r.source_page ? ` · p.${r.source_page}` : ""}</TableCell>
+                  <TableCell className="hidden max-w-48 truncate text-xs text-stone-500 lg:table-cell">{r.source_filename ?? "Manual entry"}{r.source_page ? ` · p.${r.source_page}` : ""}</TableCell>
                   <TableCell><StatusBadge status={r.status} testId={`ledger-row-status-${r.id}`} /></TableCell>
                 </TableRow>
               ))}
@@ -217,7 +217,7 @@ export default function Ledger() {
               <div className="space-y-4 px-4 pb-8">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={selected.status} testId="record-detail-status" />
-                  {selected.worker_edited && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Edited by worker</span>}
+                  {selected.worker_edited && <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">Edited by worker</span>}
                   {selected.is_sample && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">SAMPLE</span>}
                 </div>
                 <dl className="divide-y rounded-xl border">
@@ -231,19 +231,19 @@ export default function Ledger() {
                     ["Tasks / trips", String(selected.tasks_completed), null],
                   ] as [string, string, number | null][]).map(([k, v, c]) => (
                     <div key={k} className="flex items-center justify-between px-3 py-2 text-sm">
-                      <dt className="text-slate-500">{k}</dt>
-                      <dd className="flex items-center gap-2 font-mono font-semibold">{v}{c != null && selected.document_id && <span className="text-[10px] text-slate-400">AI {pct(c)}</span>}</dd>
+                      <dt className="text-stone-500">{k}</dt>
+                      <dd className="flex items-center gap-2 font-mono font-semibold">{v}{c != null && selected.document_id && <span className="text-[10px] text-stone-400">AI {pct(c)}</span>}</dd>
                     </div>
                   ))}
                 </dl>
-                <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600" data-testid="record-detail-source">
-                  <div className="mb-1 flex items-center gap-1.5 font-semibold text-slate-800"><FileText className="size-3.5" /> Source reference</div>
+                <div className="rounded-xl bg-stone-50 p-3 text-xs text-stone-600" data-testid="record-detail-source">
+                  <div className="mb-1 flex items-center gap-1.5 font-semibold text-stone-800"><FileText className="size-3.5" /> Source reference</div>
                   {selected.source_filename ? `${selected.source_filename}${selected.source_page ? `, page ${selected.source_page}` : ""}` : "Manually entered by worker"}
                   {selected.source_excerpt && <p className="mt-1 italic">“{selected.source_excerpt}”</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {selected.status === "ai_extracted" && (
-                    <Button onClick={() => confirm.mutate(selected.id)} disabled={confirm.isPending} className="bg-[#0D9488] hover:bg-[#0F766E]" data-testid="record-detail-confirm">
+                    <Button onClick={() => confirm.mutate(selected.id)} disabled={confirm.isPending} className="bg-[#059669] hover:bg-[#065F46]" data-testid="record-detail-confirm">
                       {confirm.isPending ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />} Confirm as correct
                     </Button>
                   )}

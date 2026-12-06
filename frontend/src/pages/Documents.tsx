@@ -85,20 +85,20 @@ export default function Documents() {
           onDrop={(e) => { e.preventDefault(); setDrag(false); handleFiles(e.dataTransfer.files); }}
           className={cn(
             "relative overflow-hidden rounded-3xl border-2 border-dashed bg-white p-8 text-center transition-colors duration-200 sm:p-12",
-            drag ? "border-blue-500 bg-blue-50" : "border-slate-300 hover:border-blue-400",
+            drag ? "border-emerald-500 bg-emerald-50" : "border-stone-300 hover:border-emerald-400",
           )}
         >
-          {upload.isPending && <div className="absolute inset-x-0 h-0.5 animate-scan bg-gradient-to-r from-transparent via-blue-500 to-transparent" />}
-          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#0D9488] text-white shadow-lg shadow-blue-500/25">
+          {upload.isPending && <div className="absolute inset-x-0 h-0.5 animate-scan bg-gradient-to-r from-transparent via-emerald-500 to-transparent" />}
+          <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-[#047857] to-[#059669] text-white shadow-lg shadow-emerald-500/25">
             {upload.isPending ? <Loader2 className="size-6 animate-spin" /> : <UploadCloud className="size-6" aria-hidden="true" />}
           </div>
-          <h2 className="mt-4 font-heading text-xl font-semibold text-slate-900">{t("dropHere")}</h2>
-          <p className="mt-1 text-sm text-slate-500">PDF, JPG, PNG or CSV · up to 10 MB each · take a clear photo of paper statements</p>
+          <h2 className="mt-4 font-heading text-xl font-semibold text-stone-900">{t("dropHere")}</h2>
+          <p className="mt-1 text-sm text-stone-500">PDF, JPG, PNG or CSV · up to 10 MB each · take a clear photo of paper statements</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button onClick={() => inputRef.current?.click()} disabled={upload.isPending} data-testid="upload-browse-button" className="rounded-full">
               <UploadCloud className="size-4" /> {t("chooseFiles")}
             </Button>
-            <label className={cn("inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:hidden")} data-testid="upload-scan-button">
+            <label className={cn("inline-flex cursor-pointer items-center gap-2 rounded-full border border-stone-200 px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 sm:hidden")} data-testid="upload-scan-button">
               <ScanLine className="size-4" /> {t("scanCamera")}
               <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => handleFiles(e.target.files)} />
             </label>
@@ -113,27 +113,27 @@ export default function Documents() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {data?.map((d) => (
-          <div key={d.id} data-testid={`document-card-${d.id}`} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-md">
+          <div key={d.id} data-testid={`document-card-${d.id}`} className="flex flex-col rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-md">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600">{iconFor(d.mime_type)}</span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">{iconFor(d.mime_type)}</span>
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-slate-900" data-testid={`document-name-${d.id}`}>{d.filename}</div>
-                  <div className="text-xs text-slate-500">{fmtDate(d.uploaded_at)} · {d.is_sample ? "sample" : `${(d.size_bytes / 1024).toFixed(0)} KB`}</div>
+                  <div className="truncate text-sm font-semibold text-stone-900" data-testid={`document-name-${d.id}`}>{d.filename}</div>
+                  <div className="text-xs text-stone-500">{fmtDate(d.uploaded_at)} · {d.is_sample ? "sample" : `${(d.size_bytes / 1024).toFixed(0)} KB`}</div>
                 </div>
               </div>
               <DocStatusBadge status={d.status} testId={`document-status-${d.id}`} />
             </div>
-            <dl className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center">
-              <div><dt className="text-[10px] uppercase tracking-wider text-slate-500">Platform</dt><dd className="truncate text-xs font-semibold">{d.platform_detected ?? "—"}</dd></div>
-              <div><dt className="text-[10px] uppercase tracking-wider text-slate-500">Records</dt><dd className="font-mono text-xs font-semibold" data-testid={`document-record-count-${d.id}`}>{d.record_count}</dd></div>
-              <div><dt className="text-[10px] uppercase tracking-wider text-slate-500">Confidence</dt><dd className="font-mono text-xs font-semibold">{d.overall_confidence != null ? pct(d.overall_confidence) : "—"}</dd></div>
+            <dl className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-stone-50 p-3 text-center">
+              <div><dt className="text-[10px] uppercase tracking-wider text-stone-500">Platform</dt><dd className="truncate text-xs font-semibold">{d.platform_detected ?? "—"}</dd></div>
+              <div><dt className="text-[10px] uppercase tracking-wider text-stone-500">Records</dt><dd className="font-mono text-xs font-semibold" data-testid={`document-record-count-${d.id}`}>{d.record_count}</dd></div>
+              <div><dt className="text-[10px] uppercase tracking-wider text-stone-500">Confidence</dt><dd className="font-mono text-xs font-semibold">{d.overall_confidence != null ? pct(d.overall_confidence) : "—"}</dd></div>
             </dl>
-            {d.status === "processing" && <p className="mt-3 flex items-center gap-2 text-xs text-sky-700"><Loader2 className="size-3.5 animate-spin" /> Gemini is reading your document…</p>}
+            {d.status === "processing" && <p className="mt-3 flex items-center gap-2 text-xs text-emerald-700"><Loader2 className="size-3.5 animate-spin" /> Gemini is reading your document…</p>}
             {d.error && <p className="mt-3 text-xs text-red-600">{d.error}</p>}
             <div className="mt-4 flex flex-wrap gap-2 pt-1">
               {(d.status === "extracted" || d.status === "confirmed") && (
-                <Button size="sm" variant={d.status === "extracted" ? "default" : "outline"} onClick={() => setReviewId(d.id)} data-testid={`document-review-${d.id}`} className={d.status === "extracted" ? "bg-[#0D9488] hover:bg-[#0F766E]" : ""}>
+                <Button size="sm" variant={d.status === "extracted" ? "default" : "outline"} onClick={() => setReviewId(d.id)} data-testid={`document-review-${d.id}`} className={d.status === "extracted" ? "bg-[#059669] hover:bg-[#065F46]" : ""}>
                   <Eye className="size-3.5" /> {d.status === "extracted" ? t("review") : "View records"}
                 </Button>
               )}

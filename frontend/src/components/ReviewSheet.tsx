@@ -98,15 +98,15 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
         </SheetHeader>
         <div className="space-y-4 px-4 pb-8">
           {isLoading || !data ? (
-            <div className="flex items-center gap-2 py-10 text-sm text-slate-500"><Loader2 className="size-4 animate-spin" /> Loading extraction…</div>
+            <div className="flex items-center gap-2 py-10 text-sm text-stone-500"><Loader2 className="size-4 animate-spin" /> Loading extraction…</div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-slate-50 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-stone-50 p-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <FileText className="size-5 shrink-0 text-blue-600" aria-hidden="true" />
+                  <FileText className="size-5 shrink-0 text-emerald-600" aria-hidden="true" />
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold" data-testid="review-filename">{data.filename}</div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-xs text-stone-500">
                       {data.platform_detected ?? "Unknown platform"} · {data.pages ?? "?"} page(s) · overall confidence{" "}
                       <span data-testid="review-overall-confidence" className="font-mono font-semibold">{pct(data.overall_confidence)}</span>
                     </div>
@@ -118,14 +118,14 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
                   </Button>
                 )}
               </div>
-              {data.extraction_notes && <p className="text-xs italic text-slate-500">AI note: {data.extraction_notes}</p>}
-              {rows.length === 0 && <p className="text-sm text-slate-500" data-testid="review-no-records">No earnings records were found in this document.</p>}
+              {data.extraction_notes && <p className="text-xs italic text-stone-500">AI note: {data.extraction_notes}</p>}
+              {rows.length === 0 && <p className="text-sm text-stone-500" data-testid="review-no-records">No earnings records were found in this document.</p>}
               {rows.map((r, i) => {
                 const src = data.records[i];
                 return (
-                  <div key={r.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-testid={`review-record-${i}`}>
+                  <div key={r.id} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm" data-testid={`review-record-${i}`}>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-stone-500">
                         Record {i + 1} · source page {src.source_page ?? 1}
                       </div>
                       <StatusBadge status={src.status} testId={`review-record-${i}-status`} />
@@ -160,8 +160,8 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
                         </div>
                       ))}
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
-                      <span className="text-slate-600">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-stone-50 px-3 py-2 text-xs">
+                      <span className="text-stone-600">
                         Calculated earnings: <b className="font-mono">{inr(earningsOf(r))}</b>
                       </span>
                       {Math.abs(earningsOf(r) - r.net_payout) >= 1 && (
@@ -171,7 +171,7 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
                       )}
                     </div>
                     {src.source_excerpt && (
-                      <p className="mt-2 flex gap-1.5 text-xs text-slate-500"><Quote className="size-3 shrink-0" aria-hidden="true" /> {src.source_excerpt}</p>
+                      <p className="mt-2 flex gap-1.5 text-xs text-stone-500"><Quote className="size-3 shrink-0" aria-hidden="true" /> {src.source_excerpt}</p>
                     )}
                   </div>
                 );
@@ -179,7 +179,7 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
               {rows.length > 0 && (
                 <div className="sticky bottom-0 flex flex-col gap-2 border-t bg-white/95 pt-3 backdrop-blur sm:flex-row sm:justify-end">
                   <Button variant="outline" onClick={onClose} data-testid="review-cancel">Cancel</Button>
-                  <Button onClick={() => confirm.mutate()} disabled={confirm.isPending} data-testid="review-confirm-all" className="bg-[#0D9488] hover:bg-[#0F766E]">
+                  <Button onClick={() => confirm.mutate()} disabled={confirm.isPending} data-testid="review-confirm-all" className="bg-[#059669] hover:bg-[#065F46]">
                     {confirm.isPending ? <Loader2 className="size-4 animate-spin" /> : <CheckCheck className="size-4" />}
                     {pending ? t("confirmAll") : "Save corrections"}
                   </Button>

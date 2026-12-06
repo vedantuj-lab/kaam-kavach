@@ -90,6 +90,12 @@ const dict = {
   reopen: { en: "Re-open", hi: "फिर खोलें" },
   deleteLabel: { en: "Delete", hi: "हटाएँ" },
   loading: { en: "Loading…", hi: "लोड हो रहा है…" },
+  pdfLanguage: { en: "PDF language", hi: "पीडीएफ की भाषा" },
+  qrNote: {
+    en: "Each Passport gets a unique ID and a QR code. Anyone can scan it to confirm the file was issued by KaamKavach AI and not altered.",
+    hi: "हर पासपोर्ट को एक विशिष्ट आईडी और क्यूआर कोड मिलता है। स्कैन करके कोई भी पुष्टि कर सकता है कि फ़ाइल कामकवच एआई से बनी है और बदली नहीं गई।",
+  },
+  uploadMissing: { en: "Upload missing document", hi: "छूटा दस्तावेज़ अपलोड करें" },
   loadError: { en: "Couldn't load this section. Please refresh or try again.", hi: "यह भाग लोड नहीं हो सका। कृपया रीफ़्रेश करें या फिर कोशिश करें।" },
 } as const;
 

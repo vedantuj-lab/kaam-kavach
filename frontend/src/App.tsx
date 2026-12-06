@@ -17,6 +17,7 @@ import Passport from "@/pages/Passport";
 import Assistant from "@/pages/Assistant";
 import Profile from "@/pages/Profile";
 import Privacy from "@/pages/Privacy";
+import Verify from "@/pages/Verify";
 
 function Protected() {
   return (
@@ -38,6 +39,7 @@ export default function App() {
               <Route path="/" element={<Landing />} />
               <Route path="/sign-in/*" element={<AuthPage mode="sign-in" />} />
               <Route path="/sign-up/*" element={<AuthPage mode="sign-up" />} />
+              <Route path="/verify/:pid" element={<Verify />} />
               <Route path="/app" element={<Protected />}>
                 <Route index element={<Dashboard />} />
                 <Route path="documents" element={<Documents />} />

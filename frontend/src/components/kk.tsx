@@ -8,12 +8,12 @@ import { cn } from "@/lib/utils";
 export function Brand({ light = false, className }: { light?: boolean; className?: string }) {
   return (
     <div className={cn("flex items-center gap-2.5", className)} data-testid="brand-logo">
-      <div className="relative grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#0D9488] shadow-lg shadow-blue-500/20">
+      <div className="relative grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[#047857] to-[#059669] shadow-lg shadow-emerald-500/20">
         <ShieldCheck className="size-5 text-white" aria-hidden="true" />
       </div>
       <div className="leading-tight">
-        <div className={cn("font-heading text-lg font-bold tracking-tight", light ? "text-white" : "text-slate-900")}>
-          KaamKavach <span className="text-[#14B8A6]">AI</span>
+        <div className={cn("font-heading text-lg font-bold tracking-tight", light ? "text-white" : "text-stone-900")}>
+          KaamKavach <span className="text-[#F59E0B]">AI</span>
         </div>
       </div>
     </div>
@@ -27,12 +27,12 @@ const REC_STYLE: Record<RecordStatus, { cls: string; icon: ReactNode; key: "aiEx
     key: "aiExtracted",
   },
   worker_confirmed: {
-    cls: "bg-blue-500/10 text-blue-700 border-blue-500/25",
+    cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/25",
     icon: <CheckCircle2 className="size-3" aria-hidden="true" />,
     key: "workerConfirmed",
   },
   officially_verified: {
-    cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/25",
+    cls: "bg-stone-900 text-amber-300 border-stone-900",
     icon: <BadgeCheck className="size-3" aria-hidden="true" />,
     key: "officiallyVerified",
   },
@@ -53,9 +53,9 @@ export function StatusBadge({ status, testId }: { status: RecordStatus; testId?:
 }
 
 const DOC_STYLE: Record<DocStatus, { cls: string; label: string; icon: ReactNode }> = {
-  processing: { cls: "bg-sky-500/10 text-sky-700 border-sky-500/25", label: "Extracting…", icon: <Loader2 className="size-3 animate-spin" aria-hidden="true" /> },
+  processing: { cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/25", label: "Extracting…", icon: <Loader2 className="size-3 animate-spin" aria-hidden="true" /> },
   extracted: { cls: "bg-amber-500/10 text-amber-700 border-amber-500/25", label: "Needs review", icon: <Sparkles className="size-3" aria-hidden="true" /> },
-  confirmed: { cls: "bg-blue-500/10 text-blue-700 border-blue-500/25", label: "Confirmed", icon: <CheckCircle2 className="size-3" aria-hidden="true" /> },
+  confirmed: { cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/25", label: "Confirmed", icon: <CheckCircle2 className="size-3" aria-hidden="true" /> },
   failed: { cls: "bg-red-500/10 text-red-700 border-red-500/25", label: "Failed", icon: <AlertTriangle className="size-3" aria-hidden="true" /> },
 };
 
@@ -71,7 +71,7 @@ export function DocStatusBadge({ status, testId }: { status: DocStatus; testId?:
 
 export function ConfidencePill({ value, testId }: { value: number; testId?: string }) {
   const p = Math.round(value * 100);
-  const cls = p >= 85 ? "text-teal-700 bg-teal-500/10" : p >= 60 ? "text-amber-700 bg-amber-500/10" : "text-red-700 bg-red-500/10";
+  const cls = p >= 85 ? "text-emerald-700 bg-amber-500/10" : p >= 60 ? "text-amber-700 bg-amber-500/10" : "text-red-700 bg-red-500/10";
   return (
     <span data-testid={testId} className={cn("rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold", cls)} title="AI extraction confidence">
       {p}%
@@ -83,10 +83,10 @@ export function PageHeader({ title, subtitle, actions, testId }: { title: string
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 data-testid={testId ?? "page-title"} className="font-heading text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <h1 data-testid={testId ?? "page-title"} className="font-heading text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
           {title}
         </h1>
-        {subtitle && <p className="mt-1 max-w-2xl text-sm text-slate-500">{subtitle}</p>}
+        {subtitle && <p className="mt-1 max-w-2xl text-sm text-stone-500">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -97,39 +97,39 @@ export function StatCard({
   label, value, hint, icon, accent = "blue", testId,
 }: { label: string; value: ReactNode; hint?: ReactNode; icon: ReactNode; accent?: "blue" | "teal" | "amber" | "navy"; testId: string }) {
   const ring = {
-    blue: "from-blue-500/15 to-blue-500/0 text-blue-600",
-    teal: "from-teal-500/15 to-teal-500/0 text-teal-600",
+    blue: "from-emerald-500/15 to-emerald-500/0 text-emerald-600",
+    teal: "from-amber-500/15 to-amber-500/0 text-emerald-600",
     amber: "from-amber-500/15 to-amber-500/0 text-amber-600",
-    navy: "from-slate-900/10 to-slate-900/0 text-slate-800",
+    navy: "from-stone-900/10 to-stone-900/0 text-stone-800",
   }[accent];
   return (
     <motion.div
       whileHover={{ y: -2 }}
       transition={{ duration: 0.15 }}
       data-testid={testId}
-      className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-md"
+      className="relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-md"
     >
       <div className={cn("absolute -right-6 -top-6 size-24 rounded-full bg-gradient-to-br", ring)} />
       <div className="relative flex items-start justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</span>
-        <span className={cn("grid size-9 place-items-center rounded-xl bg-slate-50", ring.split(" ").pop())}>{icon}</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">{label}</span>
+        <span className={cn("grid size-9 place-items-center rounded-xl bg-stone-50", ring.split(" ").pop())}>{icon}</span>
       </div>
-      <div data-testid={`${testId}-value`} className="relative mt-3 font-mono text-2xl font-bold tracking-tight text-slate-900">
+      <div data-testid={`${testId}-value`} className="relative mt-3 font-mono text-2xl font-bold tracking-tight text-stone-900">
         {value}
       </div>
-      {hint && <div className="relative mt-1 text-xs text-slate-500">{hint}</div>}
+      {hint && <div className="relative mt-1 text-xs text-stone-500">{hint}</div>}
     </motion.div>
   );
 }
 
 export function EmptyState({ title, body, action, testId }: { title: string; body: string; action?: ReactNode; testId: string }) {
   return (
-    <div data-testid={testId} className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-12 text-center">
-      <div className="grid size-12 place-items-center rounded-2xl bg-blue-50 text-blue-600">
+    <div data-testid={testId} className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-300 bg-white/60 px-6 py-12 text-center">
+      <div className="grid size-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
         <FileText className="size-6" aria-hidden="true" />
       </div>
-      <h3 className="mt-4 font-heading text-lg font-semibold text-slate-900">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-slate-500">{body}</p>
+      <h3 className="mt-4 font-heading text-lg font-semibold text-stone-900">{title}</h3>
+      <p className="mt-1 max-w-sm text-sm text-stone-500">{body}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -137,10 +137,10 @@ export function EmptyState({ title, body, action, testId }: { title: string; bod
 
 export function Panel({ title, action, children, className, testId }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; testId?: string }) {
   return (
-    <section data-testid={testId} className={cn("rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm", className)}>
+    <section data-testid={testId} className={cn("rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm", className)}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="font-heading text-base font-semibold text-slate-900">{title}</h2>}
+          {title && <h2 className="font-heading text-base font-semibold text-stone-900">{title}</h2>}
           {action}
         </div>
       )}
@@ -150,5 +150,5 @@ export function Panel({ title, action, children, className, testId }: { title?: 
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-xl bg-slate-200/70", className)} />;
+  return <div className={cn("animate-pulse rounded-xl bg-stone-200/70", className)} />;
 }

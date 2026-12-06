@@ -56,6 +56,16 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export const apiGet = <T>(path: string) => request<T>("GET", path);
+
+// Public endpoints (e.g. the QR passport check) must not wait on the sign-in token.
+export async function publicGet<T>(path: string): Promise<T> {
+  return handle<T>(await fetch(`${BASE}${path}`));
+}
+export async function publicUpload<T>(path: string, file: File): Promise<T> {
+  const form = new FormData();
+  form.append("file", file);
+  return handle<T>(await fetch(`${BASE}${path}`, { method: "POST", body: form }));
+}
 export const apiPost = <T>(path: string, body?: unknown) => request<T>("POST", path, body ?? null);
 export const apiPut = <T>(path: string, body?: unknown) => request<T>("PUT", path, body ?? null);
 export const apiPatch = <T>(path: string, body?: unknown) => request<T>("PATCH", path, body ?? null);

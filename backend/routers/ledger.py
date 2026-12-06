@@ -1,6 +1,9 @@
 """Universal Work Ledger, reconciliation, analytics, dashboard and Passport PDF."""
 
+import hashlib
+import os
 import re
+import secrets
 import uuid
 from typing import Optional
 
@@ -138,7 +141,9 @@ async def dashboard(ctx: Ctx = Depends(get_ctx)):
 
 
 @router.get("/passport.pdf")
-async def passport_pdf(ctx: Ctx = Depends(get_ctx), fy: str = Query("all")):
+async def passport_pdf(ctx: Ctx = Depends(get_ctx), fy: str = Query("all"), lang: str = Query("en"),
+                       base: Optional[str] = Query(None, max_length=200)):
+    lang = "hi" if lang == "hi" else "en"
     all_recs = await load_records(ctx.scope)
     recs = [r for r in all_recs if in_fy(r, fy)]
     disc = [d for d in await compute_discrepancies(ctx.scope, all_recs)
@@ -147,10 +152,24 @@ async def passport_pdf(ctx: Ctx = Depends(get_ctx), fy: str = Query("all")):
     if ctx.ws == "sample":
         prof = {"full_name": "Sample Worker (Fictional)", "city": "Pune", "state": "Maharashtra",
                 "work_type": "Delivery & ride-hailing"}
-    pid = "KK-" + uuid.uuid4().hex[:10].upper()
+    # Unguessable ID: the QR link is the only way to look a passport up.
+    pid = "KK-" + secrets.token_hex(8).upper()
+    origin = base if base and re.fullmatch(r"https?://[\w.\-]+(:\d+)?", base) else os.environ.get("APP_URL", "").rstrip("/")
+    verify_url = f"{origin}/verify/{pid}" if origin else None
     a = build_analytics(all_recs, fy, duplicate_extras(disc))
-    pdf = build_passport(prof, recs, a, disc, ctx.ws == "sample", pid)
-    name = f"KaamKavach_Passport{'_SAMPLE' if ctx.ws == 'sample' else ''}_{fy}.pdf"
+    pdf = build_passport(prof, recs, a, disc, ctx.ws == "sample", pid, lang, verify_url)
+    name_parts = [w for w in (prof.get("full_name") or "").split() if w[:1].isalpha()]
+    worker_label = prof.get("full_name") if ctx.ws == "sample" else (
+        (name_parts[0] + (f" {name_parts[-1][0]}." if len(name_parts) > 1 else "")) if name_parts else "—")
+    await db.passports.insert_one({
+        "id": pid, "user_id": ctx.user_id, "workspace": ctx.ws, "sha256": hashlib.sha256(pdf).hexdigest(),
+        "created_at": now_utc(), "summary": {
+            "worker": worker_label,
+            "is_sample": ctx.ws == "sample", "fy": fy, "language": lang,
+            "total_earnings": a.total_earnings, "confirmed_earnings": a.confirmed_earnings,
+            "record_count": a.record_count, "platform_count": len(a.by_platform),
+            "open_discrepancies": sum(1 for d in disc if d.status == "open")}})
+    name = f"KaamKavach_Passport{'_SAMPLE' if ctx.ws == 'sample' else ''}_{fy}{'_HI' if lang == 'hi' else ''}.pdf"
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 

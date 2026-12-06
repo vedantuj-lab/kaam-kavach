@@ -13,16 +13,29 @@ eligibility for any benefit or scheme.
 ## Features
 
 - **Smart Document Intelligence** — PDF/JPG/PNG/CSV upload to MongoDB GridFS;
-  Gemini extraction with per-field confidence scores, source page/excerpt
-  references, and a review sheet where workers correct values before
-  confirming. Consent-gated; uploads disabled in the Sample Workspace.
-- **Universal Work Ledger** — every record keeps its source document, page and
-  excerpt; gross earnings, incentives, deductions, calculated earnings and
-  stated net payout are kept distinct; manual entry supported.
+  Gemini extraction (multimodal — scanned photos included) with per-field
+  confidence scores, source page/row/excerpt references, detected document
+  type, and a review sheet where workers correct values before confirming.
+  Consent-gated; uploads disabled in the Sample Workspace.
+- **Universal Work Ledger** — every record keeps its source document, page,
+  CSV row and excerpt; gross earnings, incentives, deductions, calculated
+  earnings and stated net payout are kept distinct; manual entry supported.
 - **Reconciliation Engine** — flags *possible* earnings differences, possible
-  duplicates and missing months, each with the full calculation and source
-  references shown. Neutral language only — never framed as fraud. Workers
-  resolve, dismiss or re-open each item.
+  duplicates, missing months and unusual deductions, each with the full
+  calculation and source references shown. Neutral language only — never
+  framed as fraud. Review statuses: Awaiting review / Explained / Corrected /
+  Not an issue, with notes.
+- **AI Work Insights** — `GET /api/insights`: deterministic, evidence-linked
+  findings (pending confirmations, open discrepancies, month-over-month
+  trend, platform comparison, deduction share, documentation gaps), each
+  citing its records and sources. An optional Gemini pass only re-phrases the
+  computed facts in the worker's language — it cannot introduce figures.
+- **Smart Notifications** — one deduped warning per open discrepancy,
+  synced after record/document mutations; extraction and confirmation
+  notifications on upload.
+- **Earnings Forecast** — estimate-only projection (average month, next
+  month, FY total) clearly labelled as an estimate, never merged into
+  actuals.
 - **Earnings & Engagement analytics** — platform-wise and monthly views by
   financial year (Apr–Mar), engagement-day credits, transparent methodology.
 - **Work Evidence Passport** — downloadable PDF (English / हिंदी / मराठी)
@@ -30,7 +43,10 @@ eligibility for any benefit or scheme.
   status, discrepancies, methodology and disclaimer; each passport gets an
   unguessable ID + QR code for public authenticity/file-integrity checks.
 - **AI Assistant** — Gemini chat grounded only in the signed-in worker's own
-  records and documents, with inline source citations, streamed over SSE.
+  records and documents. Keyword retrieval (`lib/retrieval.py`) selects the
+  most relevant records plus aggregate totals, keeping the prompt bounded;
+  replies cite source references inline, stream over SSE, and the model is
+  instructed to say when information is unavailable.
 - **Privacy & Data Control Centre** — per-workspace data summary, JSON export,
   document-level and full-workspace deletion.
 - **Multilingual UI** — English, Hindi and Marathi across navigation, forms,
@@ -90,8 +106,8 @@ code always uses relative `/api` paths.
 
 - `documents` — upload, list, detail, file download, retry, confirm, delete
 - `records` — list/create/read/update/confirm/delete ledger records
-- `discrepancies` — computed list + resolve/dismiss/re-open
-- `analytics`, `dashboard`, `passport.pdf`
+- `discrepancies` — computed list + resolve/correct/dismiss/re-open
+- `analytics`, `insights`, `dashboard`, `passport.pdf`
 - `assistant` — history, clear, streamed chat
 - `profile`, `notifications`, `sample/reset`, `privacy/*`
 - `verify/{pid}` (+ `/file` hash check) — public, no login

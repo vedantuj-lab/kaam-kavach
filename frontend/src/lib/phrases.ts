@@ -3,6 +3,7 @@
 type T = { hi: string; mr: string };
 
 export const PHRASES: Record<string, T> = {
+  "Possible duplicates are counted once in this total.": { hi: "संभावित दोहरे रिकॉर्ड इस कुल में एक बार गिने गए हैं।", mr: "संभाव्य दुहेरी नोंदी या एकूणमध्ये एकदाच मोजल्या आहेत." },
   "Reviewed by you": { hi: "आपके द्वारा जाँचा गया", mr: "तुम्ही तपासलेले" },
   "Add a note (e.g., incentive credited next cycle; platform clarified)": { hi: "नोट जोड़ें (जैसे, प्रोत्साहन अगले चक्र में जमा हुआ; प्लेटफ़ॉर्म ने स्पष्ट किया)", mr: "टीप जोडा (उदा., प्रोत्साहन पुढील चक्रात जमा झाले; प्लॅटफॉर्मने स्पष्ट केले)" },
   "Unknown platform": { hi: "अज्ञात प्लेटफ़ॉर्म", mr: "अज्ञात प्लॅटफॉर्म" },

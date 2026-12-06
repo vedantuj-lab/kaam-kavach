@@ -3,7 +3,7 @@
 import json
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends
+from fastapi import HTTPException, APIRouter, Depends
 from fastapi.responses import Response
 
 from clerk_auth import require_user
@@ -39,6 +39,14 @@ async def notifications(ctx: Ctx = Depends(get_ctx)):
 @router.post("/notifications/read-all")
 async def read_all(ctx: Ctx = Depends(get_ctx)):
     await db.notifications.update_many(ctx.scope, {"$set": {"read": True}})
+    return {"ok": True}
+
+
+@router.post("/notifications/{nid}/read")
+async def read_one(nid: str, ctx: Ctx = Depends(get_ctx)):
+    res = await db.notifications.update_one({**ctx.scope, "id": nid}, {"$set": {"read": True}})
+    if res.matched_count == 0:
+        raise HTTPException(404, "Notification not found")
     return {"ok": True}
 
 

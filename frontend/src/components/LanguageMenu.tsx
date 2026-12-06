@@ -1,10 +1,10 @@
 import { Check, Languages } from "lucide-react";
-import { LANGS, tr, useI18n } from "@/lib/i18n";
+import { LANGS, tr, useI18n, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 // English / हिंदी / मराठी picker. Switching only re-renders text — loaded data and typed drafts stay as they are.
-export default function LanguageMenu({ testId = "language-switch", dark = false, className }: { testId?: string; dark?: boolean; className?: string }) {
+export default function LanguageMenu({ testId = "language-switch", dark = false, className, onChange }: { testId?: string; dark?: boolean; className?: string; onChange?: (l: Lang) => void }) {
   const { lang, setLang } = useI18n();
   const current = LANGS.find((l) => l.code === lang) ?? LANGS[0];
   return (
@@ -23,7 +23,7 @@ export default function LanguageMenu({ testId = "language-switch", dark = false,
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-36">
         {LANGS.map((l) => (
-          <DropdownMenuItem key={l.code} onClick={() => setLang(l.code)} data-testid={`${testId}-option-${l.code}`} className="justify-between">
+          <DropdownMenuItem key={l.code} onClick={() => { setLang(l.code); onChange?.(l.code); }} data-testid={`${testId}-option-${l.code}`} className="justify-between">
             {l.label}
             {l.code === lang && <Check className="size-3.5 text-emerald-600" aria-hidden="true" />}
           </DropdownMenuItem>

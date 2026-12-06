@@ -1,15 +1,15 @@
 import LanguageMenu from "@/components/LanguageMenu";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { UserButton } from "@clerk/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   LayoutDashboard, FileUp, BookOpenCheck, Scale, BarChart3, FileBadge2, Bot, UserRound, Lock, Bell, FlaskConical, Languages,
 } from "lucide-react";
-import { apiGet, apiPost } from "@/lib/api";
-import { useI18n, type TKey, tr } from "@/lib/i18n";
+import { apiGet, apiPost, apiPut } from "@/lib/api";
+import { useI18n, type Lang, type TKey, tr } from "@/lib/i18n";
 import { useWs } from "@/lib/workspace";
-import type { AppNotification } from "@/lib/types";
+import type { AppNotification, Profile } from "@/lib/types";
 import { queryClient } from "@/lib/queryClient";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Brand } from "@/components/kk";
@@ -52,8 +52,22 @@ function WorkspaceToggle() {
   );
 }
 
+// Restores the worker's saved language on sign-in and saves new choices to their profile.
 function LanguageSwitch() {
-  return <LanguageMenu />;
+  const { lang, setLang } = useI18n();
+  const { data: prof } = useQuery({ queryKey: ["profile"], queryFn: () => apiGet<Profile>("/profile") });
+  const synced = useRef(false);
+  useEffect(() => {
+    if (prof && !synced.current) {
+      synced.current = true;
+      if (prof.preferred_language !== lang) setLang(prof.preferred_language);
+    }
+  }, [prof, lang, setLang]);
+  const save = useMutation({
+    mutationFn: (l: Lang) => apiPut<Profile>("/profile", { ...prof, preferred_language: l }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["profile"] }),
+  });
+  return <LanguageMenu onChange={(l) => prof && save.mutate(l)} />;
 }
 
 function Notifications() {
@@ -67,6 +81,10 @@ function Notifications() {
   });
   const readAll = useMutation({
     mutationFn: () => apiPost(q("/notifications/read-all")),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications", ws] }),
+  });
+  const readOne = useMutation({
+    mutationFn: (id: string) => apiPost(q(`/notifications/${id}/read`)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications", ws] }),
   });
   const unread = (data ?? []).filter((n) => !n.read).length;
@@ -98,7 +116,7 @@ function Notifications() {
             <button
               key={n.id}
               data-testid={`notification-item-${n.id}`}
-              onClick={() => { setOpen(false); if (n.link) navigate(n.link); }}
+              onClick={() => { setOpen(false); if (!n.read) readOne.mutate(n.id); if (n.link) navigate(n.link); }}
               className={cn("block w-full border-b px-4 py-3 text-left transition-colors hover:bg-stone-50", !n.read && "bg-emerald-50/50")}
             >
               <div className="flex items-center gap-2">

@@ -7,7 +7,7 @@ import { apiBlob, apiDelete, apiGet, apiPost, errorMessage } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
 import { useI18n, tr } from "@/lib/i18n";
 import { earningsOf, fmtDate, inr, pct } from "@/lib/format";
-import type { WorkRecord } from "@/lib/types";
+import type { Discrepancy, WorkRecord } from "@/lib/types";
 import { EmptyState, PageHeader, Skeleton, StatusBadge } from "@/components/kk";
 import ReviewSheet, { invalidateWorkData } from "@/components/ReviewSheet";
 import { Button } from "@/components/ui/button";
@@ -93,7 +93,11 @@ export default function Ledger() {
         (!s || [r.platform, r.source_filename ?? "", r.period_start, r.notes ?? ""].some((x) => x.toLowerCase().includes(s))),
     );
   }, [data, search, status, platform]);
-  const total = rows.reduce((a, r) => a + earningsOf(r), 0);
+  const { data: discs } = useQuery({ queryKey: ["discrepancies", ws], queryFn: () => apiGet<Discrepancy[]>(q("/discrepancies")) });
+  // Same rule as analytics: extra copies of a possible duplicate count once unless marked "Not an issue".
+  const dupExtras = useMemo(() => new Set((discs ?? []).filter((d) => d.type === "possible_duplicate" && d.status !== "dismissed").flatMap((d) => d.record_ids.slice(1))), [discs]);
+  const total = rows.reduce((a, r) => a + (dupExtras.has(r.id) ? 0 : earningsOf(r)), 0);
+  const dupHidden = rows.filter((r) => dupExtras.has(r.id)).length;
 
   const openSource = async (docId: string) => {
     try {
@@ -149,7 +153,7 @@ export default function Ledger() {
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-stone-600">
         <span data-testid="ledger-count"><b className="font-mono text-stone-900">{rows.length}</b>{" "}{tr("record(s)")}</span>
-        <span data-testid="ledger-total">{tr("Earnings shown:")}{" "}<b className="font-mono text-stone-900">{inr(total)}</b></span>
+        <span data-testid="ledger-total">{tr("Earnings shown:")}{" "}<b className="font-mono text-stone-900">{inr(total)}</b>{dupHidden > 0 && <span data-testid="ledger-duplicates-note" className="ml-2 text-xs text-amber-700">{tr("Possible duplicates are counted once in this total.")}</span>}</span>
         <span className="flex items-center gap-1.5 text-xs text-stone-500"><Info className="size-3.5" /> “Officially Verified” is only shown when authorised evidence exists.</span>
       </div>
 

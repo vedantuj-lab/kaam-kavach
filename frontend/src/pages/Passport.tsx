@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { FileBadge2, Download, Loader2, ShieldAlert, CheckCircle2, AlertTriangle, QrCode } from "lucide-react";
@@ -17,6 +17,7 @@ export default function Passport() {
   const { t, lang } = useI18n();
   const [fy, setFy] = useState("all");
   const [pdfLang, setPdfLang] = useState<Lang>(lang);
+  useEffect(() => setPdfLang(lang), [lang]);
   const a = useQuery({ queryKey: ["analytics", ws, fy], queryFn: () => apiGet<Analytics>(q(`/analytics?fy=${fy}`)) });
   const d = useQuery({ queryKey: ["discrepancies", ws], queryFn: () => apiGet<Discrepancy[]>(q("/discrepancies")) });
   const dl = useMutation({

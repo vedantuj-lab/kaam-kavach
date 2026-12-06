@@ -22,6 +22,7 @@ const STATUS_LABEL: Record<string, string> = { all: "All statuses", ai_extracted
 
 function AddRecordDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { q } = useWs();
+  const { t } = useI18n();
   const [f, setF] = useState({ platform: "", period_start: "", period_end: "", gross_earnings: "", incentives: "", deductions: "", net_payout: "", active_days: "" });
   const m = useMutation({
     mutationFn: () =>
@@ -60,7 +61,7 @@ function AddRecordDialog({ open, onClose }: { open: boolean; onClose: () => void
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{tr("Cancel")}</Button>
           <Button disabled={!valid || m.isPending} onClick={() => m.mutate()} data-testid="add-record-submit">
-            {m.isPending && <Loader2 className="size-4 animate-spin" />} Add record
+            {m.isPending && <Loader2 className="size-4 animate-spin" />} {t("addRecord")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -143,7 +144,7 @@ export default function Ledger() {
         </Select>
         <Select value={status} onValueChange={(v: string) => setParams(v === "all" ? {} : { status: v })}>
           <SelectTrigger className="w-full lg:w-52" data-testid="ledger-status-filter">
-            <SelectValue>{(v) => STATUS_LABEL[v as string]}</SelectValue>
+            <SelectValue>{(v) => tr(STATUS_LABEL[v as string] ?? String(v))}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{tr(v)}</SelectItem>)}
@@ -174,7 +175,7 @@ export default function Ledger() {
                   <span className="font-mono font-bold text-stone-900">{inr(earningsOf(r))}</span>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
-                  <span className="truncate text-[11px] text-stone-500">{r.source_filename ?? "Manual entry"}{r.source_page ? ` · p.${r.source_page}` : ""}</span>
+                  <span className="truncate text-[11px] text-stone-500">{r.source_filename ?? tr("Manual entry")}{r.source_page ? ` · p.${r.source_page}` : ""}</span>
                   <StatusBadge status={r.status} />
                 </div>
               </button>
@@ -200,7 +201,7 @@ export default function Ledger() {
                   <TableCell className="text-stone-600">{fmtDate(r.period_start)} – {fmtDate(r.period_end)}</TableCell>
                   <TableCell className="text-right font-mono font-semibold">{inr(earningsOf(r))}</TableCell>
                   <TableCell className="hidden text-right font-mono md:table-cell">{inr(r.net_payout)}</TableCell>
-                  <TableCell className="hidden max-w-48 truncate text-xs text-stone-500 lg:table-cell">{r.source_filename ?? "Manual entry"}{r.source_page ? ` · p.${r.source_page}` : ""}</TableCell>
+                  <TableCell className="hidden max-w-48 truncate text-xs text-stone-500 lg:table-cell">{r.source_filename ?? tr("Manual entry")}{r.source_page ? ` · p.${r.source_page}` : ""}</TableCell>
                   <TableCell><StatusBadge status={r.status} testId={`ledger-row-status-${r.id}`} /></TableCell>
                 </TableRow>
               ))}
@@ -242,7 +243,7 @@ export default function Ledger() {
                 </dl>
                 <div className="rounded-xl bg-stone-50 p-3 text-xs text-stone-600" data-testid="record-detail-source">
                   <div className="mb-1 flex items-center gap-1.5 font-semibold text-stone-800"><FileText className="size-3.5" />{" "}{tr("Source reference")}</div>
-                  {selected.source_filename ? `${selected.source_filename}${selected.source_page ? `, page ${selected.source_page}` : ""}` : "Manually entered by worker"}
+                  {selected.source_filename ? `${selected.source_filename}${selected.source_page ? `, page ${selected.source_page}` : ""}` : tr("Manually entered by worker")}
                   {selected.source_excerpt && <p className="mt-1 italic">“{selected.source_excerpt}”</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">

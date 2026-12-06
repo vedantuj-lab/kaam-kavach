@@ -3,6 +3,9 @@ only reachable through the owner's authenticated requests."""
 
 import asyncio
 import logging
+import math
+import re
+from datetime import datetime
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -56,9 +59,30 @@ async def _doc_out(d: dict) -> DocumentOut:
 
 def _num(v) -> float:
     try:
-        return round(float(str(v).replace(",", "").replace("₹", "").strip() or 0), 2)
+        n = float(str(v).replace(",", "").replace("₹", "").strip() or 0)
     except ValueError:
         return 0.0
+    return round(n, 2) if math.isfinite(n) else 0.0
+
+
+def _date10(v) -> str | None:
+    """Strict YYYY-MM-DD (first 10 chars), or None — keeps malformed model output out of the ledger."""
+    s = str(v or "")[:10]
+    try:
+        datetime.strptime(s, "%Y-%m-%d")
+        return s
+    except ValueError:
+        return None
+
+
+def _maybe_int(v):
+    n = _num(v)
+    return int(n) if n else None
+
+
+def _safe_filename(name: str) -> str:
+    """Header-safe filename: no quotes, backslashes or control chars that could break Content-Disposition."""
+    return re.sub(r'["\\\r\n\x00-\x1f]', "_", name)[:150] or "document"
 
 
 async def _run_extraction(doc: dict, data: bytes) -> None:
@@ -70,8 +94,10 @@ async def _run_extraction(doc: dict, data: bytes) -> None:
             return
         recs = []
         for r in result.get("records") or []:
-            if not r.get("period_start"):
+            period_start = _date10(r.get("period_start"))
+            if not period_start:
                 continue
+            period_end = _date10(r.get("period_end")) or period_start
             conf = dict(r.get("confidence") or {})
             notes = None
             gross, inc, ded = _num(r.get("gross_earnings")), _num(r.get("incentives")), abs(_num(r.get("deductions")))
@@ -82,20 +108,21 @@ async def _run_extraction(doc: dict, data: bytes) -> None:
                 notes = "Net payout was not shown in the document; set equal to calculated earnings. Please check."
             recs.append(WorkRecord(
                 **scope, document_id=doc["id"], source_filename=doc["filename"],
-                source_page=int(r.get("source_page") or 1), source_excerpt=(r.get("source_excerpt") or "")[:200],
-                platform=(r.get("platform") or result.get("platform") or "Unknown").strip(),
-                period_start=str(r["period_start"])[:10], period_end=str(r.get("period_end") or r["period_start"])[:10],
+                source_page=int(_num(r.get("source_page")) or 1), source_excerpt=str(r.get("source_excerpt") or "")[:200],
+                platform=str(r.get("platform") or result.get("platform") or "Unknown").strip()[:120],
+                period_start=period_start, period_end=period_end,
                 gross_earnings=gross, incentives=inc,
                 deductions=ded, net_payout=_num(r.get("net_payout")), notes=notes,
                 active_days=int(_num(r.get("active_days"))), tasks_completed=int(_num(r.get("tasks_completed"))),
-                confidence=FieldConfidence(**{k: float(conf.get(k) or 0) for k in FieldConfidence.model_fields}),
+                confidence=FieldConfidence(**{k: _num(conf.get(k)) for k in FieldConfidence.model_fields}),
             ).model_dump())
         if recs:
             await db.records.insert_many(recs)
-        await db.documents.update_one({"id": doc["id"]}, {"$set": {
-            "status": "extracted", "pages": result.get("pages"), "platform_detected": result.get("platform"),
-            "overall_confidence": float(result.get("overall_confidence") or 0),
-            "extraction_notes": result.get("notes"),
+        await db.documents.update_one({"id": doc["id"], **scope}, {"$set": {
+            "status": "extracted", "pages": _maybe_int(result.get("pages")),
+            "platform_detected": str(result.get("platform"))[:120] if result.get("platform") else None,
+            "overall_confidence": _num(result.get("overall_confidence")),
+            "extraction_notes": str(result.get("notes"))[:500] if result.get("notes") else None,
         }})
         await db.notifications.insert_one(Notification(
             **scope, kind="success" if recs else "warning",
@@ -106,7 +133,7 @@ async def _run_extraction(doc: dict, data: bytes) -> None:
         ).model_dump())
     except Exception as exc:  # surface any failure to the worker; never leave it 'processing'
         logger.exception("extraction failed for %s", doc["id"])
-        await db.documents.update_one({"id": doc["id"]}, {"$set": {
+        await db.documents.update_one({"id": doc["id"], **scope}, {"$set": {
             "status": "failed", "error": "AI extraction could not read this document. You can retry or delete it."}})
         await db.notifications.insert_one(Notification(
             **scope, kind="warning", title=f"Extraction failed: {doc['filename']}",
@@ -175,7 +202,8 @@ async def get_document_file(doc_id: str, ctx: Ctx = Depends(get_ctx)):
     stream = await get_fs().open_download_stream(ObjectId(d["file_id"]))
     data = await stream.read()
     return Response(data, media_type=d["mime_type"],
-                    headers={"Content-Disposition": f'inline; filename="{d["filename"]}"', "Cache-Control": "no-store"})
+                    headers={"Content-Disposition": f'inline; filename="{_safe_filename(d["filename"])}"',
+                             "Cache-Control": "no-store"})
 
 
 @router.post("/documents/{doc_id}/retry", response_model=DocumentOut)
@@ -191,7 +219,7 @@ async def retry_extraction(doc_id: str, ctx: Ctx = Depends(get_ctx)):
     await db.records.delete_many({"document_id": doc_id, **ctx.scope, "status": "ai_extracted"})
     stream = await get_fs().open_download_stream(ObjectId(d["file_id"]))
     data = await stream.read()
-    await db.documents.update_one({"id": doc_id}, {"$set": {"status": "processing", "error": None}})
+    await db.documents.update_one({"id": doc_id, **ctx.scope}, {"$set": {"status": "processing", "error": None}})
     d["status"] = "processing"
     _start(d, data)
     return await _doc_out(d)

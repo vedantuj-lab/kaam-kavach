@@ -45,7 +45,7 @@ function WorkspaceToggle() {
         >
           {w === "sample" && <FlaskConical className="size-3.5" aria-hidden="true" />}
           <span className="hidden sm:inline">{w === "real" ? t("myRecords") : t("sample")}</span>
-          <span className="sm:hidden">{w === "real" ? "Mine" : "Sample"}</span>
+          <span className="sm:hidden">{w === "real" ? tr("Mine") : tr("Sample")}</span>
         </button>
       ))}
     </div>

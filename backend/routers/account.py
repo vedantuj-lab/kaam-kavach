@@ -90,4 +90,7 @@ async def delete_all(ctx: Ctx = Depends(get_ctx)):
     # passports: issued QR summaries stop verifying once the worker erases their data.
     for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews", "passports"):
         counts[col] = (await db[col].delete_many(ctx.scope)).deleted_count
+    if ctx.ws == "sample":
+        # Drop the seed marker too, or ensure_sample() would treat the wiped workspace as already seeded.
+        await db.sample_seeds.delete_one({"user_id": ctx.user_id})
     return {"deleted": counts}

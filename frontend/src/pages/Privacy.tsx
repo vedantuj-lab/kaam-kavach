@@ -48,9 +48,9 @@ export default function Privacy() {
       <PageHeader title={t("privacy")} subtitle={t("privacySub")} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {[
-          [ShieldCheck, "Private by default", "Only your signed-in account can read your documents and records."],
-          [Lock, "Secure storage", "Files are stored in the app's database and served only to you — never public links."],
-          [Database, "No hidden sharing", "Data is used only to build your record and answer your questions."],
+          [ShieldCheck, tr("Private by default"), tr("Only your signed-in account can read your documents and records.")],
+          [Lock, tr("Secure storage"), tr("Files are stored in the app's database and served only to you — never public links.")],
+          [Database, tr("No hidden sharing"), tr("Data is used only to build your record and answer your questions.")],
         ].map(([Icon, h, b]) => {
           const I = Icon as typeof ShieldCheck;
           return (
@@ -58,13 +58,14 @@ export default function Privacy() {
               <I className="size-5 text-emerald-600" />
               <h3 className="mt-2 font-heading font-semibold">{h as string}</h3>
               <p className="mt-1 text-sm text-stone-500">{b as string}</p>
+
             </div>
           );
         })}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Panel title={`Stored in ${isSample ? "Sample Workspace" : "My Records"}`} testId="privacy-summary">
+        <Panel title={isSample ? "Stored in Sample Workspace" : "Stored in My Records"} testId="privacy-summary">
           <dl className="grid grid-cols-2 gap-3">
             {summary.data && Object.entries(summary.data).map(([k, v]) => (
               <div key={k} className="rounded-xl bg-stone-50 p-3">
@@ -110,14 +111,14 @@ export default function Privacy() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent data-testid="privacy-delete-all-dialog">
           <DialogHeader>
-            <DialogTitle>Delete all data in {isSample ? "the Sample Workspace" : "My Records"}?</DialogTitle>
+            <DialogTitle>{tr(isSample ? "Delete all data in the Sample Workspace?" : "Delete all data in My Records?")}</DialogTitle>
             <DialogDescription>{tr("Documents, stored files, ledger records, discrepancy reviews, notifications and assistant chats will be permanently erased. Type DELETE to confirm.")}</DialogDescription>
           </DialogHeader>
           <Input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="DELETE" data-testid="privacy-delete-all-input" />
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>{tr("Cancel")}</Button>
             <Button variant="destructive" disabled={confirmText !== "DELETE" || wipe.isPending} onClick={() => wipe.mutate()} data-testid="privacy-delete-all-confirm">
-              {wipe.isPending && <Loader2 className="size-4 animate-spin" />} Delete everything
+              {wipe.isPending && <Loader2 className="size-4 animate-spin" />} {tr("Delete everything")}
             </Button>
           </DialogFooter>
         </DialogContent>

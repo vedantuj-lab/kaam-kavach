@@ -19,13 +19,31 @@ def inr(v: float) -> str:
 
 
 def fy_of(day: str) -> str:
-    y, m = int(day[:4]), int(day[5:7])
+    try:
+        y, m = int(day[:4]), int(day[5:7])
+    except (ValueError, IndexError, TypeError):
+        return ""
     start = y if m >= 4 else y - 1
     return f"{start}-{str(start + 1)[2:]}"
 
 
 def in_fy(r: dict, fy: str) -> bool:
     return fy == "all" or fy_of(r["period_start"]) == fy
+
+
+def _months(start: str, end: str) -> list[str]:
+    try:
+        y, m = int(start[:4]), int(start[5:7])
+        ey, em = int(end[:4]), int(end[5:7])
+    except (ValueError, IndexError, TypeError):
+        return []
+    out = []
+    while (y, m) <= (ey, em):
+        out.append(f"{y}-{m:02d}")
+        m += 1
+        if m == 13:
+            y, m = y + 1, 1
+    return out
 
 
 def _src(r: dict) -> str:
@@ -37,18 +55,6 @@ def _src(r: dict) -> str:
 
 def _key(*parts: str) -> str:
     return hashlib.sha1("|".join(parts).encode()).hexdigest()[:16]
-
-
-def _months(start: str, end: str) -> list[str]:
-    y, m = int(start[:4]), int(start[5:7])
-    ey, em = int(end[:4]), int(end[5:7])
-    out = []
-    while (y, m) <= (ey, em):
-        out.append(f"{y}-{m:02d}")
-        m += 1
-        if m == 13:
-            y, m = y + 1, 1
-    return out
 
 
 async def load_records(scope: dict, fy: str = "all") -> list[dict]:
@@ -155,7 +161,7 @@ def duplicate_extras(discrepancies: list[Discrepancy]) -> set[str]:
 
 
 def build_analytics(recs_all: list[dict], fy: str, exclude: set[str] | None = None) -> Analytics:
-    fys = sorted({fy_of(r["period_start"]) for r in recs_all}, reverse=True)
+    fys = sorted({f for f in (fy_of(r["period_start"]) for r in recs_all) if f}, reverse=True)
     exclude = exclude or set()
     in_year = [r for r in recs_all if in_fy(r, fy)]
     recs = [r for r in in_year if r["id"] not in exclude]

@@ -177,7 +177,7 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
                   <Button variant="outline" onClick={onClose} data-testid="review-cancel">{tr("Cancel")}</Button>
                   <Button onClick={() => confirm.mutate()} disabled={confirm.isPending} data-testid="review-confirm-all" className="bg-[#059669] hover:bg-[#065F46]">
                     {confirm.isPending ? <Loader2 className="size-4 animate-spin" /> : <CheckCheck className="size-4" />}
-                    {pending ? t("confirmAll") : "Save corrections"}
+                    {pending ? t("confirmAll") : tr("Save corrections")}
                   </Button>
                 </div>
               )}

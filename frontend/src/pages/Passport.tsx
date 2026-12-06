@@ -50,7 +50,7 @@ export default function Passport() {
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-widest text-amber-300">KaamKavach AI</div>
                 <h2 className="mt-1 font-heading text-2xl font-bold">{tr("Work Evidence Passport")}</h2>
-                <p className="text-sm text-stone-400">{fy === "all" ? "All financial years" : `Financial year ${fy}`}</p>
+                <p className="text-sm text-stone-400">{fy === "all" ? tr("All financial years") : tr(`Financial year ${fy}`)}</p>
               </div>
               <FileBadge2 className="size-10 text-emerald-300" aria-hidden="true" />
             </div>

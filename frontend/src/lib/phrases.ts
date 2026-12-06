@@ -261,6 +261,62 @@ export const PHRASES: Record<string, T> = {
   "dismissed": { hi: "कोई समस्या नहीं", mr: "समस्या नाही" },
   "Reference thresholds (90 days with one aggregator, 120 days across aggregators) are cited from draft rules under the Code on Social Security, 2020 for information only. KaamKavach does not determine or guarantee eligibility for any government benefit.": { hi: "संदर्भ सीमाएँ (एक एग्रीगेटर के साथ 90 दिन, सभी एग्रीगेटर में 120 दिन) सामाजिक सुरक्षा संहिता, 2020 के मसौदा नियमों से केवल जानकारी के लिए दी गई हैं। कामकवच किसी सरकारी लाभ की पात्रता तय या गारंटी नहीं करता।", mr: "संदर्भ मर्यादा (एका एग्रीगेटरसोबत 90 दिवस, सर्व एग्रीगेटरमध्ये 120 दिवस) सामाजिक सुरक्षा संहिता, 2020 च्या मसुदा नियमांमधून फक्त माहितीसाठी दिल्या आहेत. कामकवच कोणत्याही सरकारी लाभाची पात्रता ठरवत नाही किंवा हमी देत नाही." },
   "'Officially Verified' is reserved for records backed by authorised evidence from the platform or a government system; KaamKavach never marks records verified on its own.": { hi: "'आधिकारिक रूप से सत्यापित' केवल प्लेटफ़ॉर्म या सरकारी प्रणाली के अधिकृत साक्ष्य वाले रिकॉर्ड के लिए है; कामकवच स्वयं कभी रिकॉर्ड सत्यापित नहीं करता।", mr: "'अधिकृतपणे सत्यापित' फक्त प्लॅटफॉर्म किंवा सरकारी प्रणालीच्या अधिकृत पुराव्यासह असलेल्या नोंदींसाठी आहे; कामकवच स्वतः कधीही नोंदी सत्यापित करत नाही." },
+  // ---- record status labels used outside StatusBadge
+  "AI Extracted": { hi: "एआई द्वारा निकाला गया", mr: "एआयने काढलेले" },
+  "Worker Confirmed": { hi: "श्रमिक द्वारा पुष्टि", mr: "कामगाराने पुष्टी केलेले" },
+  "Officially Verified": { hi: "आधिकारिक रूप से सत्यापित", mr: "अधिकृतपणे सत्यापित" },
+  // ---- follow-up coverage: ledger / documents / review
+  "All statuses": { hi: "सभी स्थितियाँ", mr: "सर्व स्थिती" },
+  "Manually entered by worker": { hi: "श्रमिक द्वारा मैन्युअल प्रविष्टि", mr: "कामगाराने हाताने नोंदवलेले" },
+  "Save corrections": { hi: "सुधार सहेजें", mr: "दुरुस्त्या जतन करा" },
+  "View records": { hi: "रिकॉर्ड देखें", mr: "नोंदी पहा" },
+  "Gross (₹)": { hi: "सकल (₹)", mr: "एकूण (₹)" },
+  "Select work type": { hi: "काम का प्रकार चुनें", mr: "कामाचा प्रकार निवडा" },
+  "Full name (as on Passport)": { hi: "पूरा नाम (पासपोर्ट अनुसार)", mr: "पूर्ण नाव (पासपोर्टनुसार)" },
+  "Freelance / online work": { hi: "फ्रीलांस / ऑनलाइन काम", mr: "फ्रीलान्स / ऑनलाइन काम" },
+  "Other": { hi: "अन्य", mr: "इतर" },
+  "Upload documents or change your filters to see records here.": { hi: "यहाँ रिकॉर्ड देखने के लिए दस्तावेज़ अपलोड करें या फ़िल्टर बदलें।", mr: "येथे नोंदी पाहण्यासाठी दस्तऐवज अपलोड करा किंवा फिल्टर बदला." },
+  "Upload a platform statement, payout screenshot or CSV to start your work record.": { hi: "अपना कार्य रिकॉर्ड शुरू करने के लिए प्लेटफ़ॉर्म स्टेटमेंट, भुगतान स्क्रीनशॉट या CSV अपलोड करें।", mr: "तुमची कार्य नोंद सुरू करण्यासाठी प्लॅटफॉर्म स्टेटमेंट, देयक स्क्रीनशॉट किंवा CSV अपलोड करा." },
+  // ---- reconciliation empty states
+  "Nothing to review": { hi: "जाँचने के लिए कुछ नहीं", mr: "तपासण्यासाठी काही नाही" },
+  "No items": { hi: "कोई आइटम नहीं", mr: "कोणतीही बाब नाही" },
+  "When your records show a possible difference, duplicate or missing month, it will appear here.": { hi: "जब आपके रिकॉर्ड में संभावित अंतर, डुप्लिकेट या छूटा महीना दिखेगा, वह यहाँ आएगा।", mr: "तुमच्या नोंदींमध्ये संभाव्य तफावत, दुहेरी नोंद किंवा गहाळ महिना दिसल्यास तो येथे येईल." },
+  // ---- analytics
+  "Reported net payouts": { hi: "दर्ज शुद्ध भुगतान", mr: "नमूद निव्वळ देयके" },
+  "As stated in documents": { hi: "दस्तावेज़ों में दर्ज अनुसार", mr: "दस्तऐवजांनुसार नमूद" },
+  "platform(s)": { hi: "प्लेटफ़ॉर्म", mr: "प्लॅटफॉर्म" },
+  "highest on one platform:": { hi: "एक प्लेटफ़ॉर्म पर सर्वाधिक:", mr: "एका प्लॅटफॉर्मवर सर्वाधिक:" },
+  "Reference thresholds cited in draft rules:": { hi: "मसौदा नियमों में उद्धृत संदर्भ सीमाएँ:", mr: "मसुदा नियमांमधील संदर्भ मर्यादा:" },
+  "days with one aggregator": { hi: "दिन एक एग्रीगेटर के साथ", mr: "दिवस एका एग्रीगेटरसोबत" },
+  "days across aggregators": { hi: "दिन सभी एग्रीगेटरों में", mr: "दिवस सर्व एग्रीगेटरमध्ये" },
+  // ---- passport page
+  "Discrepancies (none open)": { hi: "अंतर (कोई खुला नहीं)", mr: "तफावती (कोणतीही खुली नाही)" },
+  "All records confirmed": { hi: "सभी रिकॉर्ड पुष्टि किए गए", mr: "सर्व नोंदी पुष्टी केल्या" },
+  "All financial years": { hi: "सभी वित्तीय वर्ष", mr: "सर्व आर्थिक वर्षे" },
+  // ---- privacy centre
+  "Private by default": { hi: "डिफ़ॉल्ट रूप से निजी", mr: "डीफॉल्टनुसार खाजगी" },
+  "Only your signed-in account can read your documents and records.": { hi: "केवल आपका साइन-इन खाता ही आपके दस्तावेज़ और रिकॉर्ड पढ़ सकता है।", mr: "फक्त तुमचे साइन-इन खातेच तुमचे दस्तऐवज आणि नोंदी वाचू शकते." },
+  "Secure storage": { hi: "सुरक्षित भंडारण", mr: "सुरक्षित साठवण" },
+  "Files are stored in the app's database and served only to you — never public links.": { hi: "फ़ाइलें ऐप के डेटाबेस में संग्रहीत हैं और केवल आपको दी जाती हैं — कभी सार्वजनिक लिंक नहीं।", mr: "फाइल्स ॲपच्या डेटाबेसमध्ये साठवल्या जातात आणि फक्त तुम्हाला दिल्या जातात — कधीही सार्वजनिक लिंक्स नाहीत." },
+  "No hidden sharing": { hi: "कोई छिपा साझा नहीं", mr: "कोणतेही लपलेले शेअरिंग नाही" },
+  "Data is used only to build your record and answer your questions.": { hi: "डेटा का उपयोग केवल आपका रिकॉर्ड बनाने और आपके सवालों के जवाब देने के लिए होता है।", mr: "डेटाचा वापर फक्त तुमची नोंद तयार करण्यासाठी आणि तुमच्या प्रश्नांची उत्तरे देण्यासाठी होतो." },
+  "Delete all data in the Sample Workspace?": { hi: "नमूना वर्कस्पेस का सारा डेटा हटाएँ?", mr: "नमुना कार्यक्षेत्रातील सर्व डेटा हटवायचा?" },
+  "Delete all data in My Records?": { hi: "मेरे रिकॉर्ड का सारा डेटा हटाएँ?", mr: "माझ्या नोंदींचा सर्व डेटा हटवायचा?" },
+  "Delete everything": { hi: "सब कुछ हटाएँ", mr: "सर्व काही हटवा" },
+  "Stored in Sample Workspace": { hi: "नमूना वर्कस्पेस में संग्रहीत", mr: "नमुना कार्यक्षेत्रात साठवलेले" },
+  "Stored in My Records": { hi: "मेरे रिकॉर्ड में संग्रहीत", mr: "माझ्या नोंदींमध्ये साठवलेले" },
+  // ---- assistant empty state
+  "You're in the Sample Workspace — answers use fictional demo data.": { hi: "आप नमूना वर्कस्पेस में हैं — उत्तर काल्पनिक डेमो डेटा पर आधारित हैं।", mr: "तुम्ही नमुना कार्यक्षेत्रात आहात — उत्तरे काल्पनिक डेमो डेटावर आधारित आहेत." },
+  "Answers use only the documents and records in your account.": { hi: "उत्तर केवल आपके खाते के दस्तावेज़ों और रिकॉर्ड पर आधारित हैं।", mr: "उत्तरे फक्त तुमच्या खात्यातील दस्तऐवजांवर आणि नोंदींवर आधारित आहेत." },
+  // ---- workspace toggle (mobile)
+  "Mine": { hi: "मेरे", mr: "माझे" },
+  "Sample": { hi: "नमूना", mr: "नमुना" },
+  // ---- verify page
+  "No passport with this ID was issued by KaamKavach AI. The document may be altered or not genuine.": { hi: "इस आईडी का कोई पासपोर्ट कामकवच एआई द्वारा जारी नहीं किया गया। दस्तावेज़ बदला या नकली हो सकता है।", mr: "या आयडीचा कोणताही पासपोर्ट कामकवच एआयने जारी केलेला नाही. दस्तऐवज बदललेला किंवा बनावट असू शकतो." },
+  "Could not check right now. Please try again.": { hi: "अभी जाँच नहीं हो सकी। कृपया फिर कोशिश करें।", mr: "आता तपासता आले नाही. कृपया पुन्हा प्रयत्न करा." },
+  "This Passport ID was issued by KaamKavach AI on": { hi: "यह पासपोर्ट आईडी कामकवच एआई द्वारा जारी किया गया:", mr: "हा पासपोर्ट आयडी कामकवच एआयने जारी केला:" },
+  "Could not check the file": { hi: "फ़ाइल जाँची नहीं जा सकी", mr: "फाइल तपासता आली नाही" },
+  "The ID check confirms a Passport with this ID was generated by KaamKavach AI; the file check confirms a PDF is the unaltered original. The Passport is a personal record compiled from the worker's own documents — it is not an official government certificate and the figures are not officially verified.": { hi: "आईडी जाँच पुष्टि करती है कि इस आईडी वाला पासपोर्ट कामकवच एआई ने बनाया; फ़ाइल जाँच पुष्टि करती है कि पीडीएफ बिना बदलाव का मूल है। पासपोर्ट श्रमिक के अपने दस्तावेज़ों से बना एक व्यक्तिगत रिकॉर्ड है — यह आधिकारिक सरकारी प्रमाणपत्र नहीं है और आँकड़े आधिकारिक रूप से सत्यापित नहीं हैं।", mr: "आयडी तपासणी खात्री करते की या आयडीचा पासपोर्ट कामकवच एआयने तयार केला; फाइल तपासणी खात्री करते की PDF न बदललेली मूळ प्रत आहे. पासपोर्ट कामगाराच्या स्वतःच्या दस्तऐवजांतून तयार केलेली वैयक्तिक नोंद आहे — हे अधिकृत सरकारी प्रमाणपत्र नाही आणि आकडे अधिकृतपणे सत्यापित नाहीत." },
 };
 
 // Backend text that carries numbers / names: [English pattern, Hindi template, Marathi template].
@@ -284,4 +340,14 @@ export const PATTERNS: [RegExp, string, string][] = [
   [/^(\d+) record\(s\) found and waiting for your confirmation\.$/, "$1 रिकॉर्ड मिले, आपकी पुष्टि की प्रतीक्षा है।", "$1 नोंदी सापडल्या, तुमच्या पुष्टीची वाट पाहत आहेत."],
   [/^(.+) uploaded — AI is reading it\. Review it in My Records\.$/, "$1 अपलोड हुआ — एआई इसे पढ़ रहा है। 'मेरे रिकॉर्ड' में जाँचें।", "$1 अपलोड झाले — एआय ते वाचत आहे. 'माझ्या नोंदी' मध्ये तपासा."],
   [/^(.+) uploaded — AI is reading it$/, "$1 अपलोड हुआ — एआई इसे पढ़ रहा है", "$1 अपलोड झाले — एआय ते वाचत आहे"],
+  // ---- follow-up coverage: dynamic strings with numbers / filenames
+  [/^Uploaded (.+)\. AI extraction started…$/, "$1 अपलोड हुआ। एआई निष्कर्षण शुरू हुआ…", "$1 अपलोड झाले. एआय निष्कर्षण सुरू झाले…"],
+  [/^Document deleted \((\d+) linked record\(s\) removed\)$/, "दस्तावेज़ हटाया गया ($1 जुड़े रिकॉर्ड हटाए गए)", "दस्तऐवज हटवला ($1 जोडलेल्या नोंदी हटवल्या)"],
+  [/^(\d+) records$/, "$1 रिकॉर्ड", "$1 नोंदी"],
+  [/^(₹[\d,.]+) awaiting confirmation$/, "$1 की पुष्टि बाकी है", "$1 ची पुष्टी बाकी आहे"],
+  [/^(\d+) confirmed · (\d+) tasks$/, "$1 पुष्टि · $2 कार्य", "$1 पुष्टी · $2 कामे"],
+  [/^(\d+) possible duplicate record\(s\) are counted only once until you review them in Reconciliation\.$/, "$1 संभावित डुप्लिकेट रिकॉर्ड आपकी समीक्षा तक कुल में एक बार गिने जाते हैं।", "$1 संभाव्य दुहेरी नोंदी तुमच्या तपासणीपर्यंत एकूणात एकदाच मोजल्या जातात."],
+  [/^(\d+) open possible discrepancy\(ies\) — listed transparently$/, "$1 खुले संभावित अंतर — पारदर्शी रूप से सूचीबद्ध", "$1 खुल्या संभाव्य तफावती — पारदर्शकपणे सूचीबद्ध"],
+  [/^(₹[\d,.]+) still AI Extracted — confirm for a stronger record$/, "$1 अभी भी AI Extracted है — मज़बूत रिकॉर्ड के लिए पुष्टि करें", "$1 अजूनही AI Extracted आहे — मजबूत नोंदीसाठी पुष्टी करा"],
+  [/^Financial year (\S+)$/, "वित्तीय वर्ष $1", "आर्थिक वर्ष $1"],
 ];

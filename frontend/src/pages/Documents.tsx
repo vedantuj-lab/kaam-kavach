@@ -45,7 +45,7 @@ export default function Documents() {
   const upload = useMutation({
     mutationFn: (file: File) => apiUpload<DocumentOut>(q("/documents"), file),
     onSuccess: (d) => {
-      toast.success(`Uploaded ${d.filename}. AI extraction started…`);
+      toast.success(tr(`Uploaded ${d.filename}. AI extraction started…`));
       invalidateWorkData();
     },
     onError: (e) => toast.error(errorMessage(e, tr("Upload failed"))),
@@ -57,7 +57,7 @@ export default function Documents() {
   });
   const del = useMutation({
     mutationFn: (id: string) => apiDelete<{ records_removed: number }>(q(`/documents/${id}`)),
-    onSuccess: (r) => { toast.success(`Document deleted (${r.records_removed} linked record(s) removed)`); setDeleteDoc(null); invalidateWorkData(); },
+    onSuccess: (r) => { toast.success(tr(`Document deleted (${r.records_removed} linked record(s) removed)`)); setDeleteDoc(null); invalidateWorkData(); },
     onError: (e) => toast.error(errorMessage(e, tr("Delete failed"))),
   });
 
@@ -119,7 +119,7 @@ export default function Documents() {
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">{iconFor(d.mime_type)}</span>
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold text-stone-900" data-testid={`document-name-${d.id}`}>{d.filename}</div>
-                  <div className="text-xs text-stone-500">{fmtDate(d.uploaded_at)} · {d.is_sample ? "sample" : `${(d.size_bytes / 1024).toFixed(0)} KB`}</div>
+                  <div className="text-xs text-stone-500">{fmtDate(d.uploaded_at)} · {d.is_sample ? tr("SAMPLE") : `${(d.size_bytes / 1024).toFixed(0)} KB`}</div>
                 </div>
               </div>
               <DocStatusBadge status={d.status} testId={`document-status-${d.id}`} />
@@ -134,7 +134,7 @@ export default function Documents() {
             <div className="mt-4 flex flex-wrap gap-2 pt-1">
               {(d.status === "extracted" || d.status === "confirmed") && (
                 <Button size="sm" variant={d.status === "extracted" ? "default" : "outline"} onClick={() => setReviewId(d.id)} data-testid={`document-review-${d.id}`} className={d.status === "extracted" ? "bg-[#059669] hover:bg-[#065F46]" : ""}>
-                  <Eye className="size-3.5" /> {d.status === "extracted" ? t("review") : "View records"}
+                  <Eye className="size-3.5" /> {d.status === "extracted" ? t("review") : tr("View records")}
                 </Button>
               )}
               {d.status === "failed" && d.has_file && (

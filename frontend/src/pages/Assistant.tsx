@@ -91,7 +91,7 @@ export default function Assistant() {
             <div className="mx-auto max-w-lg py-8 text-center">
               <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-[#047857] to-[#059669] text-white shadow-lg"><Bot className="size-7" /></div>
               <h2 className="mt-4 font-heading text-xl font-semibold">{tr("Ask about your work record")}</h2>
-              <p className="mt-1 text-sm text-stone-500">{isSample ? "You're in the Sample Workspace — answers use fictional demo data." : "Answers use only the documents and records in your account."}</p>
+              <p className="mt-1 text-sm text-stone-500">{isSample ? tr("You're in the Sample Workspace — answers use fictional demo data.") : tr("Answers use only the documents and records in your account.")}</p>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 {SUGGESTIONS[lang].map((s, i) => (
                   <button key={s} onClick={() => submit(s)} data-testid={`assistant-suggestion-${i}`} className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-left text-sm text-stone-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50">

@@ -1,10 +1,11 @@
 """Pydantic models — mirrored by hand in frontend/src/lib/types.ts. Keep in sync."""
 
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 Workspace = Literal["real", "sample"]
 RecordStatus = Literal["ai_extracted", "worker_confirmed", "officially_verified"]
@@ -65,6 +66,20 @@ class RecordUpdate(BaseModel):
     active_days: Optional[int] = None
     tasks_completed: Optional[int] = None
     notes: Optional[str] = None
+
+    @field_validator("period_start", "period_end")
+    @classmethod
+    def _iso_date(cls, v: Optional[str]) -> Optional[str]:
+        # A malformed date would crash FY grouping downstream; reject it at the edge.
+        if v is None:
+            return v
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+            raise ValueError("Date must be in YYYY-MM-DD format")
+        try:
+            datetime.strptime(v, "%Y-%m-%d")
+        except ValueError:
+            raise ValueError("Date must be a valid calendar date")
+        return v
 
 
 class RecordUpdateWithId(RecordUpdate):

@@ -63,17 +63,17 @@ export default function Analytics() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {isLoading || !data ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32" />) : (
           <>
-            <StatCard testId="analytics-total" label={t("totalEarnings")} value={inr(data.total_earnings)} hint={`${data.record_count} records`} icon={<Wallet className="size-4" />} accent="navy" />
-            <StatCard testId="analytics-confirmed" label={t("confirmedEarnings")} value={inr(data.confirmed_earnings)} hint={`${inr(data.pending_earnings)} awaiting confirmation`} icon={<CheckCircle2 className="size-4" />} accent="teal" />
+            <StatCard testId="analytics-total" label={t("totalEarnings")} value={inr(data.total_earnings)} hint={tr(`${data.record_count} records`)} icon={<Wallet className="size-4" />} accent="navy" />
+            <StatCard testId="analytics-confirmed" label={t("confirmedEarnings")} value={inr(data.confirmed_earnings)} hint={tr(`${inr(data.pending_earnings)} awaiting confirmation`)} icon={<CheckCircle2 className="size-4" />} accent="teal" />
             <StatCard testId="analytics-payout" label="Reported net payouts" value={inr(data.total_net_payout)} hint="As stated in documents" icon={<Layers className="size-4" />} accent="blue" />
-            <StatCard testId="analytics-days" label={t("engagement")} value={`${data.engagement.total_active_days} days`} hint={`${data.engagement.confirmed_active_days} confirmed · ${data.engagement.total_tasks} tasks`} icon={<CalendarDays className="size-4" />} accent="amber" />
+            <StatCard testId="analytics-days" label={t("engagement")} value={`${data.engagement.total_active_days} days`} hint={tr(`${data.engagement.confirmed_active_days} confirmed · ${data.engagement.total_tasks} tasks`)} icon={<CalendarDays className="size-4" />} accent="amber" />
           </>
         )}
       </div>
 
       {data && data.excluded_duplicates > 0 && (
         <p className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs text-stone-700" data-testid="analytics-duplicates-note">
-          {data.excluded_duplicates} possible duplicate record(s) are counted only once until you review them in Reconciliation.
+          {tr(`${data.excluded_duplicates} possible duplicate record(s) are counted only once until you review them in Reconciliation.`)}
         </p>
       )}
       {data && data.record_count === 0 ? (
@@ -165,7 +165,7 @@ export default function Analytics() {
                     ))}
                   </div>
                   <div className="rounded-xl bg-stone-50 p-3 text-xs text-stone-600" data-testid="engagement-reference">
-                    <div className="mb-1 flex items-center gap-1.5 font-semibold text-stone-800"><Info className="size-3.5" />{" "}{tr("Reference only")}</div>{tr("Recorded:")}{" "}<b>{e.total_active_days}</b>{" "}{tr("active days across")}{" "}<b>{e.platforms_engaged}</b> platform(s) (highest on one platform: {e.max_days_single_platform}). Reference thresholds cited in draft rules: {e.reference_single_platform_days} days with one aggregator / {e.reference_multi_platform_days} days across aggregators. {e.note}
+                    <div className="mb-1 flex items-center gap-1.5 font-semibold text-stone-800"><Info className="size-3.5" />{" "}{tr("Reference only")}</div>{tr("Recorded:")}{" "}<b>{e.total_active_days}</b>{" "}{tr("active days across")}{" "}<b>{e.platforms_engaged}</b> {tr("platform(s)")} ({tr("highest on one platform:")} {e.max_days_single_platform}). {tr("Reference thresholds cited in draft rules:")} {e.reference_single_platform_days} {tr("days with one aggregator")} / {e.reference_multi_platform_days} {tr("days across aggregators")}. {tr(e.note)}
                   </div>
                 </div>
               )}

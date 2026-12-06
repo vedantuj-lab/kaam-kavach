@@ -28,7 +28,7 @@ function Card({ d }: { d: Discrepancy }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const up = useMutation({
     mutationFn: (file: File) => apiUpload<DocumentOut>(q("/documents"), file),
-    onSuccess: (doc) => { toast.success(`${doc.filename} uploaded — AI is reading it. Review it in My Records.`); invalidateWorkData(); },
+    onSuccess: (doc) => { toast.success(tr(`${doc.filename} uploaded — AI is reading it. Review it in My Records.`)); invalidateWorkData(); },
     onError: (e) => toast.error(errorMessage(e, tr("Upload failed"))),
   });
   const m = useMutation({

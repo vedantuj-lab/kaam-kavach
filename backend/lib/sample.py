@@ -81,7 +81,7 @@ async def ensure_sample(user_id: str) -> None:
 
 async def reset_sample(user_id: str) -> None:
     scope = {"user_id": user_id, "workspace": "sample"}
-    for col in ("documents", "records", "notifications", "discrepancy_reviews", "chat_messages"):
+    for col in ("documents", "records", "notifications", "discrepancy_reviews", "chat_messages", "passports"):
         await db[col].delete_many(scope)
     await db.sample_seeds.delete_one({"user_id": user_id})
     await ensure_sample(user_id)

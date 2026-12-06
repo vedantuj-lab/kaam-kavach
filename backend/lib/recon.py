@@ -124,6 +124,9 @@ async def compute_discrepancies(scope: dict, records: list[dict] | None = None) 
     reviews = {r["discrepancy_id"]: r async for r in db.discrepancy_reviews.find(scope, {"_id": 0})}
     for d in out:
         rv = reviews.get(d.id)
+        if not rv and d.type == "earnings_difference" and d.record_ids:
+            # Reviews saved before difference IDs included the amount keep applying.
+            rv = reviews.get(_key("diff", d.record_ids[0]))
         if rv:
             d.status = rv["status"]
             d.resolution_note = rv.get("note")
@@ -134,7 +137,7 @@ METHODOLOGY = [
     "Earnings for a record = gross earnings + incentives − deductions, exactly as extracted from or entered for the worker's own documents.",
     "Total earnings add up every record in the selected financial year (April–March). Confirmed earnings include only records the worker has reviewed and confirmed.",
     "Net payout is the amount the document says was paid out; any gap between earnings and payout is shown in Reconciliation as a possible difference.",
-    "If two records look like duplicates (same platform, period and payout), only one copy is counted in totals until you review the duplicate in Reconciliation.",
+    "If two records look like duplicates (same platform, period and payout), only one copy is counted in totals. Mark it 'Not an issue' in Reconciliation if they are genuinely separate records.",
     "Active days are taken from documents when available; one engagement credit = one recorded active day on a platform.",
     "Reference thresholds (90 days with one aggregator, 120 days across aggregators) are cited from draft rules under the Code on Social Security, 2020 for information only. KaamKavach does not determine or guarantee eligibility for any government benefit.",
     "'Officially Verified' is reserved for records backed by authorised evidence from the platform or a government system; KaamKavach never marks records verified on its own.",
@@ -142,10 +145,11 @@ METHODOLOGY = [
 
 
 def duplicate_extras(discrepancies: list[Discrepancy]) -> set[str]:
-    """Extra copies in an open 'possible duplicate' group: counted once until the worker reviews it."""
+    """Extra copies in a 'possible duplicate' group are counted once unless the worker marks it 'Not an issue'."""
     out: set[str] = set()
     for d in discrepancies:
-        if d.type == "possible_duplicate" and d.status == "open":
+        # Open = not yet reviewed; resolved = worker agreed it is a duplicate. Only "Not an issue" counts every copy.
+        if d.type == "possible_duplicate" and d.status != "dismissed":
             out.update(d.record_ids[1:])
     return out
 

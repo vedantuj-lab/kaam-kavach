@@ -51,7 +51,8 @@ async def sample_reset(user: dict = Depends(require_user)):
 @router.get("/privacy/summary")
 async def privacy_summary(ctx: Ctx = Depends(get_ctx)):
     out = {}
-    for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews"):
+    # passports: issued QR summaries stop verifying once the worker erases their data.
+    for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews", "passports"):
         out[col] = await db[col].count_documents(ctx.scope)
     return out
 
@@ -60,7 +61,8 @@ async def privacy_summary(ctx: Ctx = Depends(get_ctx)):
 async def export_data(ctx: Ctx = Depends(get_ctx)):
     data = {"exported_workspace": ctx.ws,
             "profile": await db.profiles.find_one({"user_id": ctx.user_id}, {"_id": 0, "user_id": 0}) or {}}
-    for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews"):
+    # passports: issued QR summaries stop verifying once the worker erases their data.
+    for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews", "passports"):
         data[col] = [clean(d) for d in await db[col].find(ctx.scope, {"_id": 0, "file_id": 0}).to_list(10000)]
     data["discrepancies"] = [d.model_dump() for d in await compute_discrepancies(ctx.scope)]
     body = json.dumps(data, default=str, indent=2, ensure_ascii=False)
@@ -77,6 +79,7 @@ async def delete_all(ctx: Ctx = Depends(get_ctx)):
         except Exception:
             pass
     counts = {}
-    for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews"):
+    # passports: issued QR summaries stop verifying once the worker erases their data.
+    for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews", "passports"):
         counts[col] = (await db[col].delete_many(ctx.scope)).deleted_count
     return {"deleted": counts}

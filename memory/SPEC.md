@@ -18,7 +18,7 @@ Tagline: Your Work. Your Records. Your Rights. AI-powered personal work-record p
 
 ## Key logic
 - Earnings = gross + incentives − deductions. Discrepancies computed live (lib/recon.py): earnings_difference (|earnings − net_payout| ≥ ₹1; id includes the amount so a changed difference re-opens), possible_duplicate (same platform+period+payout), possible_missing_record (month gaps per platform). Neutral language.
-- Open possible-duplicate groups: only the first copy counts in analytics/dashboard/passport totals (`duplicate_extras`, Analytics.excluded_duplicates) until reviewed.
+- Possible-duplicate groups: only the first copy counts in analytics/dashboard/passport/assistant totals unless the worker marks it "Not an issue" (dismissed). Legacy earnings-difference reviews (old id without amount) still apply. Privacy "Delete all" also removes issued passports (QR then returns 404).
 - If Gemini finds no payout in a document, net_payout = calculated earnings with 0 confidence + a note (no false ₹0 differences).
 - Analytics UI: metric tabs (earnings / net payout / active days), click a platform (legend, bar, pie or list) to focus it; MonthStat has payout_by_platform + days_by_platform.
 - Mobile: ledger shows cards below md; record detail has "Open source file".
@@ -32,3 +32,11 @@ Tagline: Your Work. Your Records. Your Rights. AI-powered personal work-record p
 
 ## Routes (frontend)
 /, /sign-in, /sign-up, /app (dashboard), /app/documents, /app/ledger, /app/reconciliation, /app/analytics, /app/passport, /app/assistant, /app/profile, /app/privacy
+
+## Round 3 additions
+- Theme: charcoal (#1C1917 / stone), emerald (#047857 primary, #059669 confirm), warm ivory (#FAF7F0 bg), amber (#D97706/#F59E0B accents, pending/AI Extracted). Officially Verified badge = charcoal/amber.
+- Passport PDF: `GET /api/passport.pdf?ws&fy&lang=en|hi&base=<origin>`. Hindi uses FreeSans + reportlab shaping (uharfbuzz, ParagraphStyle shaping=1). Each PDF gets an unguessable ID `KK-<16 hex>`, a QR code → `<origin>/verify/<id>`, and a `passports` doc {id, user_id, workspace, sha256, created_at, summary}.
+- Public (no login) `GET /api/verify/{id}` → minimal summary (worker first name + initial, totals, counts, is_sample); `POST /api/verify/{id}/file` → {match} by SHA-256. Frontend page `/verify/:pid` uses publicGet/publicUpload (no token wait).
+- Reconciliation: open "possible missing record" cards (real workspace) have "Upload missing document" → POST /api/documents.
+- Assistant context uses duplicate-excluded totals (same as dashboard).
+- TokenBridge clears the query cache only on a real account switch/sign-out (not on Clerk's initial load).

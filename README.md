@@ -1,196 +1,136 @@
-# farm-ts
+# KaamKavach AI
 
-Minimal split backend/frontend starter: **FastAPI + MongoDB** behind a
-**Vite + React 19 + TypeScript** frontend, joined by a small typed fetch layer
-over `/api`. This is a bare skeleton — no app features are implemented. Build on
-top of it.
+A worker-owned work-record platform for India's gig workers. Upload platform
+statements, payout screenshots or CSV exports; AI extracts the figures; the
+worker reviews and confirms every value; everything lands in a source-linked
+**Universal Work Ledger**, gets checked by a neutral **Reconciliation
+Engine**, and can be exported as a trilingual **Work Evidence Passport** PDF.
+
+KaamKavach is a *personal record* tool — it is not an official government
+certificate, does not verify records on its own, and never claims or guarantees
+eligibility for any benefit or scheme.
+
+## Features
+
+- **Smart Document Intelligence** — PDF/JPG/PNG/CSV upload to MongoDB GridFS;
+  Gemini extraction with per-field confidence scores, source page/excerpt
+  references, and a review sheet where workers correct values before
+  confirming. Consent-gated; uploads disabled in the Sample Workspace.
+- **Universal Work Ledger** — every record keeps its source document, page and
+  excerpt; gross earnings, incentives, deductions, calculated earnings and
+  stated net payout are kept distinct; manual entry supported.
+- **Reconciliation Engine** — flags *possible* earnings differences, possible
+  duplicates and missing months, each with the full calculation and source
+  references shown. Neutral language only — never framed as fraud. Workers
+  resolve, dismiss or re-open each item.
+- **Earnings & Engagement analytics** — platform-wise and monthly views by
+  financial year (Apr–Mar), engagement-day credits, transparent methodology.
+- **Work Evidence Passport** — downloadable PDF (English / हिंदी / मराठी)
+  with earnings summary, engagement records, source references, confirmation
+  status, discrepancies, methodology and disclaimer; each passport gets an
+  unguessable ID + QR code for public authenticity/file-integrity checks.
+- **AI Assistant** — Gemini chat grounded only in the signed-in worker's own
+  records and documents, with inline source citations, streamed over SSE.
+- **Privacy & Data Control Centre** — per-workspace data summary, JSON export,
+  document-level and full-workspace deletion.
+- **Multilingual UI** — English, Hindi and Marathi across navigation, forms,
+  errors, notifications, assistant and generated PDFs.
+- **Sample Workspace** — clearly-labelled fictional demo data (₹26,000 across
+  3 platforms) kept strictly separate from real records.
+
+## Stack
+
+- **Backend** — FastAPI, Motor (async MongoDB), Pydantic v2, Clerk JWT auth,
+  `emergentintegrations` LLM client (Gemini), reportlab PDF generation.
+- **Frontend** — Vite + React 19 + TypeScript strict, Tailwind v4, shadcn/ui,
+  TanStack Query, Clerk React.
 
 ## Layout
 
 ```
-farm-ts/
-  backend/   FastAPI + motor (async MongoDB) + Pydantic v2 — python, /root/.venv
-  frontend/  Vite + React 19 + Tailwind v4 + shadcn/ui (TypeScript strict)
-  tests/     Playwright e2e workspace (pre-scaffolded)
+backend/    FastAPI app — server.py, routers/, lib/, models/, tests/
+frontend/   Vite + React app — src/pages, src/components, src/lib
+scripts/    clerk_token.py dev helper (mint test session JWTs)
+tests/      Playwright e2e workspace (pre-scaffolded)
+memory/     SPEC.md
 ```
 
 ## Running
 
-Two separate processes, managed by supervisor in the pod (see "Pod conventions"
-below); to run them by hand from two terminals instead:
+Backend (Python venv with `backend/requirements.txt` installed):
 
 ```bash
-cd backend && uvicorn server:app --host 0.0.0.0 --port 8001 --reload   # http://localhost:8001
-cd frontend && yarn dev                                                # http://localhost:3000
+cd backend && uvicorn server:app --host 0.0.0.0 --port 8001 --reload
 ```
 
-## The `/api` proxy convention
-
-Every backend route lives under `/api` (the backend mounts one
-`APIRouter(prefix="/api")`), and the frontend dev server
-(`frontend/vite.config.ts`) proxies `/api/*` to `http://localhost:8001`. So
-frontend code always calls a **relative** path — `apiGet("/status")` →
-`/api/status` — and never an absolute backend URL. The same code works in dev
-(via the Vite proxy) and in production (once both are served behind a single
-origin).
-
-## Backend
-
-FastAPI, async throughout. `python` is the app venv interpreter
-(`/root/.venv/bin/python`); backend deps are pip-installed from
-`backend/requirements.txt`.
-
-- **Entry point**: `backend/server.py` — creates `app = FastAPI()`, creates
-  `api_router = APIRouter(prefix="/api")`, registers routes **on the router**,
-  and calls `app.include_router(api_router)` at the bottom. CORS middleware is
-  added from `CORS_ORIGINS`. Never hang a route directly off `app` — it would
-  land outside `/api` and the Vite proxy would not reach it.
-- **The route pattern** (copy `status` in `server.py`):
-  1. a Pydantic model per request body and per response
-     (`StatusCheckCreate` / `StatusCheck`);
-  2. an `async def` handler decorated with
-     `@api_router.post("/status", response_model=StatusCheck)`;
-  3. `await` the motor call inside it.
-  FastAPI validates the request against the Pydantic model before your handler
-  runs — a malformed body never reaches your code, it gets an automatic `422`
-  with a `{"detail": [...]}` body.
-- **Growing the backend**: as `server.py` gets crowded, move models to
-  `backend/models/` and routers to `backend/routers/` (one module per resource,
-  each exporting its own `APIRouter`, mounted from `server.py` via
-  `api_router.include_router(...)` or `app.include_router(...)` with the `/api`
-  prefix preserved).
-- **MongoDB**: import the shared handle — `from lib.db import client, db`
-  (`backend/lib/db.py` self-loads `.env` before reading env). Use it from
-  `server.py`, every router, and standalone scripts like `seed.py`; never
-  construct another `AsyncIOMotorClient`. Collections are attributes:
-  `await db.status_checks.insert_one(...)`, `await db.status_checks.find().to_list(1000)`.
-  Motor connects lazily, so importing `server` never blocks on Mongo. `pymongo`
-  is installed too if you need a sync client in a script.
-- **Ids**: documents use a string `id` (`uuid4`) field, not Mongo's `ObjectId`
-  — `ObjectId` is not JSON-serializable and leaks into response bodies. Keep the
-  `uuid4` default-factory pattern from `StatusCheck`.
-- **Config**: `backend/.env` — `MONGO_URL` (connection string), `DB_NAME`
-  (database name), `CORS_ORIGINS`. `server.py` loads it with `python-dotenv`
-  above its local imports, and `lib/db.py` self-loads it so standalone scripts
-  inherit it too. The pod runs `mongod` locally, so `MONGO_URL` points at
-  `localhost`. Add new secrets/config here; read them with `os.environ`.
-- **Dates**: `backend/lib/dates.py` — `today_iso(tz=None)`. The pod clock is
-  UTC; anchor "today" server-side with this, never with client-side date math.
-- **Interactive check**: `cd /app/backend && python -c 'import server'` catches
-  syntax/import errors without waiting for the supervisor log.
-
-## Frontend
-
-- Vite + React 19 + TypeScript strict, dev server on port `3000`.
-- Tailwind CSS v4 (via the `@tailwindcss/vite` plugin — no separate
-  `tailwind.config.js` needed) + shadcn/ui, initialized with the `base-nova`
-  style and `neutral` base color, `@` path alias (`@/*` → `src/*`) wired in both
-  `tsconfig.app.json`/`tsconfig.json` and `vite.config.ts`.
-- `react-router-dom` and `motion` are preinstalled — don't re-add them. `src/App.tsx`
-  is the `<Routes>` table and nothing else; screens live in `src/pages/*.tsx` and are
-  imported as `@/pages/<Name>`. `src/pages/Home.tsx` ships as the worked example. Add
-  a `<Route>` for every page you write, in the same edit that creates the page — a
-  page with no route is unreachable, and any URL without a matching `<Route>` renders a
-  **blank page** — `<Routes>` matches nothing and mounts nothing.
-- Components installed under `src/components/ui/`: button, card, input, label,
-  select, dialog, sheet, tabs, badge, calendar, sonner, textarea, table, popover,
-  dropdown-menu, checkbox. Add more with `npx shadcn@latest add <component>`.
-- `src/lib/api.ts` — the typed fetch layer: `apiGet<T>`, `apiPost<T>`,
-  `apiPut<T>`, `apiPatch<T>`, `apiDelete<T>`, all relative to base `/api`,
-  throwing `ApiError` (with `status` and the parsed body) on any non-2xx.
-  **Nothing infers across the Python boundary** — you declare the response type
-  yourself as a TS interface mirroring the endpoint's Pydantic model, and keeping
-  the two in sync is a manual discipline. When you change a Pydantic model,
-  change its TS interface in the same edit.
-- `src/pages/Home.tsx` is a minimal example of the wiring: TanStack Query's `useQuery`
-  with `apiGet<StatusCheck[]>("/status")` as the `queryFn`. It is a **non-blocking
-  connectivity probe**, not a proof of the round trip — the result is deliberately
-  discarded so the splash renders identically with no backend. `apiGet<T>` does no
-  runtime validation either; `T` is your assertion, not a check. See the
-  static-preview rule in `TEMPLATE.md` §4 for why no page may be gated on a fetch.
-
-## TypeScript
-
-`frontend/tsconfig.app.json` / `tsconfig.node.json` have `strict: true`. In the
-pod:
+Frontend:
 
 ```bash
-cd frontend && yarn typecheck
+cd frontend && npm install && npm run dev   # http://localhost:3000
 ```
 
-— plain `tsc --noEmit` run from `frontend/` checks ZERO files (root tsconfig uses
-project references with `"files": []`) and exits 0 even with type errors. Always
-use `-b` for the frontend. Lint with `cd frontend && yarn lint` (oxlint).
+The Vite dev server proxies `/api/*` to `http://localhost:8001`, so frontend
+code always uses relative `/api` paths.
 
-## Data fetching
+## Configuration
 
-TanStack Query is wired: `QueryClientProvider` in `src/main.tsx`, `useQuery` demo
-in `src/pages/Home.tsx` (see above). Use `useQuery`/`useMutation`, not
-fetch-in-`useEffect`.
+`backend/.env` (never commit it):
 
-## Completion gate (tier 1)
+| Variable | Purpose |
+|---|---|
+| `MONGO_URL` | MongoDB connection string |
+| `DB_NAME` | Database name |
+| `CORS_ORIGINS` | Comma-separated allowed origins (default `*`) |
+| `CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` | Clerk auth; required for all `/api` routes except `/api/clerk/config`, the Clerk proxy and `/api/verify/*` |
+| `EMERGENT_LLM_KEY` | LLM key for document extraction and the assistant |
+| `APP_URL` | Public origin used in Passport QR verify links |
+| `APP_TZ` | Timezone for server-side "today" (default UTC) |
 
-When the build is complete, run tier 1 once, all in the same turn: a curl smoke
-over the key `/api` endpoints (assert status AND a response field, plus one
-negative case), `cd frontend && yarn typecheck`, and ONE happy-path browser pass
-through the core user journey. Clean on all three → finish; any failure is a real
-bug — fix it, re-run the failed check, and escalate to the testing subagent.
-No routine typecheck/lint/smoke passes during the build — tier 1 runs exactly once.
+## API surface (all under `/api`, auth via `Authorization: Bearer` or `__session` cookie)
 
+- `documents` — upload, list, detail, file download, retry, confirm, delete
+- `records` — list/create/read/update/confirm/delete ledger records
+- `discrepancies` — computed list + resolve/dismiss/re-open
+- `analytics`, `dashboard`, `passport.pdf`
+- `assistant` — history, clear, streamed chat
+- `profile`, `notifications`, `sample/reset`, `privacy/*`
+- `verify/{pid}` (+ `/file` hash check) — public, no login
+
+Every query is scoped by `{user_id, workspace}`; `ws=real|sample` selects the
+workspace (sample seeds itself on first access).
 
 ## Testing
 
-Two lanes.
-
-**Backend (pytest)** — specs in `backend/tests/` as `test_*.py`, run with:
+Backend unit/integration tests (pytest, hits the live uvicorn process —
+`backend/pytest.ini` is canonical, do not change `addopts`):
 
 ```bash
-cd /app/backend && pytest
+cd backend && pytest                 # parallel: -n 2 --dist loadscope
+cd backend && pytest -n 0            # serial when needed
 ```
 
-`backend/pytest.ini` is canonical: `addopts = -n 2 --dist loadscope` (pytest-xdist,
-already parallel — do not pass your own `-n`) and `asyncio_mode = auto` (so
-`async def test_...` needs no marker). Serial is `-n 0`, **never**
-`-p no:xdist` (that errors, because `addopts` still passes `-n`/`--dist`).
-`backend/tests/conftest.py` is pre-scaffolded — a sync `client` fixture
-(`httpx.Client` rooted at `/api`), an async `aclient`, and an `api_url()` helper,
-all pointed at `BACKEND_URL` (default `http://localhost:8001`). Tests hit the
-live uvicorn process, so the app under test is the one the browser sees. Add
-app-specific fixtures below the marker; do not re-create the file.
+`backend/tests/test_ledger_logic.py` covers ledger math and the
+reconciliation engine without needing MongoDB.
 
-**Frontend (Playwright)** — `/app/tests/` is pre-scaffolded:
-`playwright.config.ts` (canonical — edit the marked lines only; runs desktop
-on one worker, `PW_MOBILE=1` switches to mobile),
-`fixtures/helpers.ts`, and a `package.json` that resolves
-`@playwright/test@1.62.0` (node_modules baked into the image). Write specs into
-`tests/e2e/`. Do NOT re-create the config/helpers or install/upgrade playwright —
-matching Chromium browsers live at `/pw-browsers`.
+Frontend:
 
-The backend lane is pytest: this template's backend is Python, so `vitest` does
-not apply to it.
+```bash
+cd frontend && npm run typecheck     # tsc -b --noEmit (strict)
+cd frontend && npm run lint          # oxlint
+cd frontend && npm run build
+```
 
-## Pod conventions
+Playwright e2e specs live in `tests/e2e/` (scaffolded, not yet populated).
 
-This template runs under supervisord in the Emergent agent pod — supersedes any
-local-run instructions above.
+## Notes for contributors
 
-- Backend, frontend, and `mongod` are each a supervisor program. After code or
-  config changes, restart and wait for readiness:
-
-  ```bash
-  sudo supervisorctl restart frontend backend
-  until curl -sf -o /dev/null http://localhost:3000; do sleep 2; done
-  ```
-
-- Status, only after a restart you triggered:
-  `sudo supervisorctl status frontend backend`. Logs:
-  `/var/log/supervisor/backend.err.log`, `backend.out.log`,
-  `frontend.err.log`.
-- App in a browser: the pod's preview URL (frontend, port `3000`). Backend API
-  directly at port `8001`.
-- `mongod` runs locally in the pod (`--bind_ip_all`); `MONGO_URL` in
-  `backend/.env` points at `localhost`, no separate Mongo container.
-- Both dev servers hot-reload on file edits (uvicorn `--reload` for the backend,
-  Vite HMR for the frontend); no rebuild step needed for normal iteration. A
-  restart is still needed after changing `.env`, `requirements.txt`, or
-  `vite.config.ts`.
+- `frontend/src/lib/types.ts` mirrors `backend/models/schemas.py` by hand —
+  keep them in sync in the same edit.
+- i18n: keyed strings live in `src/lib/i18n.tsx` (+ `i18n-mr.ts`); dynamic
+  English strings with numbers are handled by `src/lib/phrases.ts` patterns.
+  Backend-generated text has matching patterns in `backend/lib/pdf_i18n.py`.
+- Passport PDFs need FreeSans TTFs (Devanagari-capable) at
+  `/usr/share/fonts/truetype/freefont/`; a missing font returns 503 for that
+  endpoint only.
+- Never mark records `officially_verified` without authorised evidence; the
+  UI reserves that status and the app never sets it itself.

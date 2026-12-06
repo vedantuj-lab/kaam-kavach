@@ -12,7 +12,7 @@ from fastapi.responses import Response
 
 from lib.ctx import Ctx, clean, get_ctx
 from lib.db import db
-from lib.passport import build_passport
+from lib.passport import PassportFontError, build_passport
 from lib.recon import (build_analytics, completeness, compute_discrepancies, duplicate_extras, earnings_of, in_fy,
                         load_records)
 from models.schemas import (Analytics, Dashboard, Discrepancy, DocumentOut, RecordUpdate, ResolveBody,
@@ -157,7 +157,10 @@ async def passport_pdf(ctx: Ctx = Depends(get_ctx), fy: str = Query("all"), lang
     origin = base if base and re.fullmatch(r"https?://[\w.\-]+(:\d+)?", base) else os.environ.get("APP_URL", "").rstrip("/")
     verify_url = f"{origin}/verify/{pid}" if origin else None
     a = build_analytics(all_recs, fy, duplicate_extras(disc))
-    pdf = build_passport(prof, recs, a, disc, ctx.ws == "sample", pid, lang, verify_url)
+    try:
+        pdf = build_passport(prof, recs, a, disc, ctx.ws == "sample", pid, lang, verify_url)
+    except PassportFontError:
+        raise HTTPException(503, "Passport PDF is temporarily unavailable on this server. Please try again later.")
     name_parts = [w for w in (prof.get("full_name") or "").split() if w[:1].isalpha()]
     worker_label = prof.get("full_name") if ctx.ws == "sample" else (
         (name_parts[0] + (f" {name_parts[-1][0]}." if len(name_parts) > 1 else "")) if name_parts else "—")

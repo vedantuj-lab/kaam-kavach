@@ -12,7 +12,7 @@ from lib.db import db
 from lib.recon import compute_discrepancies
 from lib.sample import reset_sample
 from models.schemas import Notification, Profile
-from routers.documents import fs
+from routers.documents import get_fs
 
 router = APIRouter(tags=["account"])
 
@@ -83,7 +83,7 @@ async def delete_all(ctx: Ctx = Depends(get_ctx)):
     """Explicit worker action from the Privacy Centre: erase everything in this workspace."""
     async for d in db.documents.find({**ctx.scope, "file_id": {"$ne": None}}, {"file_id": 1}):
         try:
-            await fs.delete(ObjectId(d["file_id"]))
+            await get_fs().delete(ObjectId(d["file_id"]))
         except Exception:
             pass
     counts = {}

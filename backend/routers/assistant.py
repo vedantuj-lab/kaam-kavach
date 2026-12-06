@@ -16,6 +16,7 @@ from models.schemas import ChatBody, ChatMessage
 
 router = APIRouter(tags=["assistant"])
 logger = logging.getLogger(__name__)
+_saves: set[asyncio.Task] = set()  # keep references so pending reply saves are never garbage-collected
 
 
 async def _context(ctx: Ctx) -> str:
@@ -45,6 +46,13 @@ async def _context(ctx: Ctx) -> str:
     if not recs:
         lines.append("(No records yet — suggest uploading platform statements in Documents.)")
     return "\n".join(lines)
+
+
+
+def _saved(task: asyncio.Task) -> None:
+    _saves.discard(task)
+    if not task.cancelled() and task.exception():
+        logger.error("saving assistant reply failed: %s", task.exception())
 
 
 @router.get("/assistant/history", response_model=list[ChatMessage])
@@ -86,8 +94,10 @@ async def chat(body: ChatBody, ctx: Ctx = Depends(get_ctx)):
         finally:
             # Runs even if the client disconnects mid-stream; persist what was produced.
             text = "".join(parts) or "(No answer — the request was interrupted.)"
-            asyncio.ensure_future(db.chat_messages.insert_one(
+            task = asyncio.ensure_future(db.chat_messages.insert_one(
                 ChatMessage(**ctx.scope, role="assistant", content=text).model_dump()))
+            _saves.add(task)
+            task.add_done_callback(_saved)
 
     return StreamingResponse(gen(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

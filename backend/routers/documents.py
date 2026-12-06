@@ -17,7 +17,15 @@ from models.schemas import (ConfirmDocumentBody, DocumentDetail, DocumentOut, Fi
 
 router = APIRouter(tags=["documents"])
 logger = logging.getLogger(__name__)
-fs = AsyncIOMotorGridFSBucket(db, bucket_name="doc_files")
+_fs: AsyncIOMotorGridFSBucket | None = None
+
+
+def get_fs() -> AsyncIOMotorGridFSBucket:
+    """Created on first use inside the running event loop (building it at import binds Motor to the wrong loop)."""
+    global _fs
+    if _fs is None:
+        _fs = AsyncIOMotorGridFSBucket(db, bucket_name="doc_files")
+    return _fs
 
 ALLOWED = {
     "application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "text/csv": ".csv",
@@ -126,7 +134,7 @@ async def upload_document(file: UploadFile = File(...), ctx: Ctx = Depends(get_c
         raise HTTPException(400, "The file is empty.")
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "File is larger than 10 MB.")
-    file_id = await fs.upload_from_stream(file.filename or "document", data, metadata={"user_id": ctx.user_id})
+    file_id = await get_fs().upload_from_stream(file.filename or "document", data, metadata={"user_id": ctx.user_id})
     doc = {
         "id": str(__import__("uuid").uuid4()), **ctx.scope, "filename": file.filename or "document",
         "mime_type": mime, "size_bytes": len(data), "status": "processing", "pages": None,
@@ -164,7 +172,7 @@ async def get_document_file(doc_id: str, ctx: Ctx = Depends(get_ctx)):
     d = await _get(ctx, doc_id)
     if not d.get("file_id"):
         raise HTTPException(404, "No stored file for this document")
-    stream = await fs.open_download_stream(ObjectId(d["file_id"]))
+    stream = await get_fs().open_download_stream(ObjectId(d["file_id"]))
     data = await stream.read()
     return Response(data, media_type=d["mime_type"],
                     headers={"Content-Disposition": f'inline; filename="{d["filename"]}"', "Cache-Control": "no-store"})
@@ -181,7 +189,7 @@ async def retry_extraction(doc_id: str, ctx: Ctx = Depends(get_ctx)):
     if prof and prof.get("consent_ai_processing") is False:
         raise HTTPException(403, "AI processing consent is turned off in your Profile.")
     await db.records.delete_many({"document_id": doc_id, **ctx.scope, "status": "ai_extracted"})
-    stream = await fs.open_download_stream(ObjectId(d["file_id"]))
+    stream = await get_fs().open_download_stream(ObjectId(d["file_id"]))
     data = await stream.read()
     await db.documents.update_one({"id": doc_id}, {"$set": {"status": "processing", "error": None}})
     d["status"] = "processing"
@@ -210,7 +218,7 @@ async def delete_document(doc_id: str, ctx: Ctx = Depends(get_ctx)):
     d = await _get(ctx, doc_id)
     if d.get("file_id"):
         try:
-            await fs.delete(ObjectId(d["file_id"]))
+            await get_fs().delete(ObjectId(d["file_id"]))
         except Exception:
             logger.warning("file already gone for %s", doc_id)
     removed = await db.records.delete_many({"document_id": doc_id, **ctx.scope})

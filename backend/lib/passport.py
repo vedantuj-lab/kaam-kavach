@@ -17,11 +17,24 @@ from lib.pdf_i18n import NOTE, methodology, tx
 from lib.recon import earnings_of, inr
 from models.schemas import Analytics, Discrepancy
 
-pdfmetrics.registerFont(TTFont("DV", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
-pdfmetrics.registerFont(TTFont("DVB", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"))
-# FreeSans covers Devanagari + ₹; shapable=True (with uharfbuzz) renders conjuncts and matras correctly.
-pdfmetrics.registerFont(TTFont("FS", "/usr/share/fonts/truetype/freefont/FreeSans.ttf", shapable=True))
-pdfmetrics.registerFont(TTFont("FSB", "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf", shapable=True))
+# FreeSans covers Latin, Devanagari and ₹; shapable=True (with uharfbuzz) renders conjuncts and matras correctly.
+_FONTS = {"FS": "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+          "FSB": "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf"}
+
+
+class PassportFontError(RuntimeError):
+    """A PDF font is missing on this server — only Passport export fails, the rest of the API keeps running."""
+
+
+def _ensure_fonts() -> None:
+    # Registered on first PDF build (not at import) so a missing font can never stop the API from booting.
+    for name, path in _FONTS.items():
+        if name in pdfmetrics.getRegisteredFontNames():
+            continue
+        try:
+            pdfmetrics.registerFont(TTFont(name, path, shapable=True))
+        except Exception as exc:
+            raise PassportFontError(f"PDF font {path} unavailable: {exc}") from exc
 
 NAVY = colors.HexColor("#1C1917")   # charcoal
 BLUE = colors.HexColor("#047857")   # emerald
@@ -142,6 +155,7 @@ def _table(rows, widths, header_bg=NAVY):
 
 def build_passport(profile: dict, records: list[dict], analytics: Analytics, discrepancies: list[Discrepancy],
                    is_sample: bool, passport_id: str, lang: str = "en", verify_url: str | None = None) -> bytes:
+    _ensure_fonts()
     global S
     lang = lang if lang in ("hi", "mr") else "en"
     S, T = _styles(lang), L[lang]

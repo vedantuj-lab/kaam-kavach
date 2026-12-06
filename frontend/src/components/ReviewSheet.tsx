@@ -26,7 +26,7 @@ const NUM_FIELDS: { key: keyof Editable & keyof FieldConfidence | "active_days" 
 ];
 
 export function invalidateWorkData() {
-  for (const k of ["documents", "document", "records", "dashboard", "discrepancies", "analytics", "notifications"]) {
+  for (const k of ["documents", "document", "records", "dashboard", "discrepancies", "analytics", "insights", "notifications"]) {
     queryClient.invalidateQueries({ queryKey: [k] });
   }
 }
@@ -123,7 +123,9 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
                   <div key={r.id} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm" data-testid={`review-record-${i}`}>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-                        {tr(`Record ${i + 1} · source page ${src.source_page ?? 1}`)}
+                        {src.source_row != null
+                          ? tr(`Record ${i + 1} · source row ${src.source_row}`)
+                          : tr(`Record ${i + 1} · source page ${src.source_page ?? 1}`)}
                       </div>
                       <StatusBadge status={src.status} testId={`review-record-${i}-status`} />
                     </div>

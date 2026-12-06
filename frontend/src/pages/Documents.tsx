@@ -124,8 +124,9 @@ export default function Documents() {
               </div>
               <DocStatusBadge status={d.status} testId={`document-status-${d.id}`} />
             </div>
-            <dl className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-stone-50 p-3 text-center">
+            <dl className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-stone-50 p-3 text-center sm:grid-cols-4">
               <div><dt className="text-[10px] uppercase tracking-wider text-stone-500">{tr("Platform")}</dt><dd className="truncate text-xs font-semibold">{d.platform_detected ?? "—"}</dd></div>
+              <div><dt className="text-[10px] uppercase tracking-wider text-stone-500">{tr("Type")}</dt><dd className="truncate text-xs font-semibold" data-testid={`document-type-${d.id}`}>{d.document_type ?? "—"}</dd></div>
               <div><dt className="text-[10px] uppercase tracking-wider text-stone-500">{tr("Records")}</dt><dd className="font-mono text-xs font-semibold" data-testid={`document-record-count-${d.id}`}>{d.record_count}</dd></div>
               <div><dt className="text-[10px] uppercase tracking-wider text-stone-500">{tr("Confidence")}</dt><dd className="font-mono text-xs font-semibold">{d.overall_confidence != null ? pct(d.overall_confidence) : "—"}</dd></div>
             </dl>

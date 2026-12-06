@@ -201,7 +201,7 @@ export default function Ledger() {
                   <TableCell className="text-stone-600">{fmtDate(r.period_start)} – {fmtDate(r.period_end)}</TableCell>
                   <TableCell className="text-right font-mono font-semibold">{inr(earningsOf(r))}</TableCell>
                   <TableCell className="hidden text-right font-mono md:table-cell">{inr(r.net_payout)}</TableCell>
-                  <TableCell className="hidden max-w-48 truncate text-xs text-stone-500 lg:table-cell">{r.source_filename ?? tr("Manual entry")}{r.source_page ? ` · p.${r.source_page}` : ""}</TableCell>
+                  <TableCell className="hidden max-w-48 truncate text-xs text-stone-500 lg:table-cell">{r.source_filename ?? tr("Manual entry")}{r.source_page ? ` · p.${r.source_page}` : ""}{r.source_row ? ` · row ${r.source_row}` : ""}</TableCell>
                   <TableCell><StatusBadge status={r.status} testId={`ledger-row-status-${r.id}`} /></TableCell>
                 </TableRow>
               ))}

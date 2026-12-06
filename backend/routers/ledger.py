@@ -1,6 +1,7 @@
 """Universal Work Ledger, reconciliation, analytics, dashboard and Passport PDF."""
 
 import hashlib
+import logging
 import os
 import re
 import secrets
@@ -12,14 +13,16 @@ from fastapi.responses import Response
 
 from lib.ctx import Ctx, clean, get_ctx
 from lib.db import db
+from lib.insights import compute_insights, fallback_summary
 from lib.notify import sync_discrepancy_notifications
 from lib.passport import PassportFontError, build_passport
 from lib.recon import (build_analytics, completeness, compute_discrepancies, duplicate_extras, earnings_of, in_fy,
                         load_records)
-from models.schemas import (Analytics, Dashboard, Discrepancy, DocumentOut, RecordUpdate, ResolveBody,
-                            WorkRecord, now_utc)
+from models.schemas import (Analytics, Dashboard, Discrepancy, DocumentOut, InsightsOut, RecordUpdate,
+                            ResolveBody, WorkRecord, now_utc)
 
 router = APIRouter(tags=["ledger"])
+logger = logging.getLogger(__name__)
 
 
 class ManualRecord(RecordUpdate):
@@ -144,6 +147,26 @@ async def dashboard(ctx: Ctx = Depends(get_ctx)):
         recent_records=[WorkRecord(**clean(r)) for r in recent],
         discrepancy_alerts=[d for d in disc if d.status == "open"][:4],
     )
+
+
+@router.get("/insights", response_model=InsightsOut)
+async def insights(ctx: Ctx = Depends(get_ctx), lang: str = "en"):
+    """Deterministic, evidence-linked insights over the worker's real records.
+    The optional LLM pass only re-phrases the computed facts — it cannot add figures."""
+    lang = lang if lang in ("hi", "mr") else "en"
+    recs = await load_records(ctx.scope)
+    disc = await compute_discrepancies(ctx.scope, recs)
+    a = build_analytics(recs, "all", duplicate_extras(disc))
+    items = compute_insights(recs, disc, a)
+    summary = fallback_summary(items)
+    if items:
+        try:
+            from lib.ai import insights_summary
+            facts = "\n".join(f"- {i.title}: {i.body}" for i in items)
+            summary = await insights_summary(facts, lang) or summary
+        except Exception:
+            logger.warning("insights summary unavailable, using deterministic fallback")
+    return InsightsOut(insights=items, summary=summary)
 
 
 @router.get("/passport.pdf")

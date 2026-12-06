@@ -432,3 +432,20 @@ Added on top of the existing design, no rebuild:
 - **Tests** — 5 new cases (20 total): unusual-deduction thresholds, forecast math/projection-null, notification dedupe and resolved-skip.
 
 Already-present items verified, not duplicated: missing-period detection, documentation-completeness score, platform/monthly analytics, mobile-responsive layout, loading/empty/error states.
+
+---
+
+## AI-Centric Pass — 2026-12-06 (third)
+
+- **Document understanding** — extraction prompt now covers photographed/scanned statements (lower confidence on ambiguous values), asks for `source_row` on CSV (stored on `WorkRecord`, shown in review sheet and ledger), and stores `document_type` on the document (shown on document cards). Gemini's multimodal input is the OCR path for JPG/PNG/scans — no separate OCR service added.
+- **Reconciliation statuses** — added `corrected` alongside `open`/`resolved`/`dismissed`; UI labels are now Awaiting review / Explained / Corrected / Not an issue, with a "Mark corrected" action.
+- **AI work insights** — new `GET /api/insights` (`lib/insights.py`): deterministic, evidence-linked insights (pending confirmations, open discrepancies, month-over-month trend, platform comparison, deduction share, duplicates/missing months), each with record ids + sources + rule confidence. An optional Gemini pass (`lib/ai.py::insights_summary`) only re-phrases the computed facts in the worker's language, with a deterministic fallback — it cannot introduce figures.
+- **Assistant retrieval** — `lib/retrieval.py::rank_records` scores records by question-term overlap (top 30 + aggregates always included), replacing the previous dump-everything context; bounded prompt, same grounding rules.
+- **Frontend** — insights panel on Analytics (summary + cards + source chips + "rule-based" badge + explicit not-a-prediction note), all strings covered by hi/mr phrases/patterns.
+- **Tests** — 23 passing (insight rules, retrieval ranking added).
+
+Partially implemented / documented limitations:
+- No dedicated OCR engine — scanned-image understanding relies on Gemini vision; very poor scans may still fail extraction (worker can retry or enter manually).
+- No field-level edit audit trail beyond `worker_edited` + `confirmed_at` timestamps.
+- The LLM insights summary can only phrase the deterministic facts; if the model is unavailable the English fallback titles are shown untranslated.
+- Assistant retrieval is keyword-based (no embeddings); very large ledgers still send aggregates + top-30 records only.

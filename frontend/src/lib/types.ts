@@ -19,6 +19,7 @@ export interface WorkRecord {
   document_id: string | null;
   source_filename: string | null;
   source_page: number | null;
+  source_row?: number | null;
   source_excerpt: string | null;
   platform: string;
   period_start: string;
@@ -63,6 +64,7 @@ export interface DocumentOut {
   size_bytes: number;
   status: DocStatus;
   pages: number | null;
+  document_type?: string | null;
   platform_detected: string | null;
   overall_confidence: number | null;
   extraction_notes: string | null;
@@ -88,8 +90,22 @@ export interface Discrepancy {
   explanation: string;
   record_ids: string[];
   sources: string[];
-  status: "open" | "resolved" | "dismissed";
+  status: "open" | "resolved" | "corrected" | "dismissed";
   resolution_note: string | null;
+}
+
+export interface Insight {
+  kind: "action" | "trend" | "comparison" | "deduction" | "gap" | "completeness";
+  title: string;
+  body: string;
+  record_ids: string[];
+  sources: string[];
+  confidence: "high" | "medium";
+}
+
+export interface InsightsOut {
+  insights: Insight[];
+  summary: string;
 }
 
 export interface PlatformStat {

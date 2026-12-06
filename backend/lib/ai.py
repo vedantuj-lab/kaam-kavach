@@ -35,12 +35,15 @@ Return ONLY a JSON object, no markdown, with this shape:
       "active_days": <int, days worked/logged in, 0 if not shown>,
       "tasks_completed": <int, trips/orders/jobs, 0 if not shown>,
       "source_page": <int page number where found, 1 if single page>,
+      "source_row": <int CSV row number (1-based, header excluded) when the source is CSV, else null>,
       "source_excerpt": "short verbatim snippet (<=120 chars) supporting the numbers",
       "confidence": {"platform":0..1,"period":0..1,"gross_earnings":0..1,"incentives":0..1,"deductions":0..1,"net_payout":0..1}
     }
   ]
 }
-Create one record per reporting period (week/month/payout cycle) shown. If the document has no earnings data,
+Create one record per reporting period (week/month/payout cycle) shown. The file may be a PDF, a
+photograph or scan of a printed statement, or a screenshot — read it the same way and lower the
+confidence for any value that is blurry, cropped or ambiguous. If the document has no earnings data,
 return an empty records list and explain in notes."""
 
 
@@ -60,7 +63,8 @@ async def extract_document(data: bytes, mime: str, filename: str) -> dict:
     chat = LlmChat(api_key=_key(), session_id=f"extract-{new_id()}", system_message=EXTRACTION_SYSTEM).with_model(*MODEL)
     if mime == "text/csv":
         text = data.decode("utf-8", errors="replace")[:60000]
-        msg = UserMessage(text=f"Filename: {filename}\nCSV content (treat each row as a line; page = 1):\n{text}")
+        msg = UserMessage(text=f"Filename: {filename}\nCSV content (treat each row as a line; page = 1; "
+                                 f"set source_row to the 1-based data row number, excluding the header):\n{text}")
         raw = await chat.send_message(msg)
     else:
         suffix = os.path.splitext(filename)[1] or ".bin"
@@ -96,3 +100,18 @@ WORKER RECORDS CONTEXT:
 
 def assistant_chat(system: str) -> LlmChat:
     return LlmChat(api_key=_key(), session_id=f"assist-{new_id()}", system_message=system).with_model(*MODEL)
+
+
+INSIGHTS_SYSTEM = """You write a short personalised summary for an Indian gig worker based ONLY on the factual
+findings provided. Rules:
+- Use only the facts given; never add numbers, dates, platforms or claims that are not in them.
+- Do not predict exact future earnings, promise benefits, or suggest wrongdoing by any platform.
+- 2-3 sentences, plain language, warm but factual. Reply in the requested language."""
+
+
+async def insights_summary(facts: str, language: str = "en") -> str:
+    """LLM-phrased summary of deterministic insight facts. Caller must fall back on failure."""
+    lang = {"hi": "Hindi (Devanagari)", "mr": "Marathi (मराठी)", "en": "English"}.get(language, "English")
+    chat = LlmChat(api_key=_key(), session_id=f"insights-{new_id()}", system_message=INSIGHTS_SYSTEM).with_model(*MODEL)
+    raw = await chat.send_message(UserMessage(text=f"Language: {lang}\n\nFACTS:\n{facts}"))
+    return (raw or "").strip()[:1200]

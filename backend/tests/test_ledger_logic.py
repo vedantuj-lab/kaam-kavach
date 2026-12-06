@@ -288,6 +288,46 @@ async def test_discrepancy_notifications_skip_resolved(fake_db, monkeypatch):
     assert fake_db.notifications.docs == []
 
 
+# ---------- insights & retrieval ----------
+
+def test_compute_insights_empty():
+    from lib.insights import compute_insights
+    a = build_analytics([], "all")
+    assert compute_insights([], [], a) == []
+
+
+def test_compute_insights_pending_and_trend():
+    from lib.insights import compute_insights
+    recs = [
+        rec(id="r1", status="ai_extracted"),
+        rec(id="r2", period_start="2025-05-01", period_end="2025-05-31",
+            gross_earnings=8000, incentives=0, deductions=0, net_payout=8000),
+    ]
+    disc = []
+    a = build_analytics(recs, "all")
+    items = compute_insights(recs, disc, a)
+    kinds = {i.kind for i in items}
+    assert "action" in kinds and "trend" in kinds and "comparison" in kinds
+    trend = next(i for i in items if i.kind == "trend")
+    # April 4400 -> May 8000 = +82%
+    assert "+82%" in trend.title
+    assert set(trend.record_ids) == {"r1", "r2"}
+    pending = next(i for i in items if i.kind == "action")
+    assert pending.record_ids == ["r1"]
+
+
+def test_rank_records_prefers_relevant():
+    from lib.retrieval import rank_records
+    recs = [
+        rec(id="a", platform="SwiftRide", source_filename="apr.csv"),
+        rec(id="b", platform="QuickHaul", source_filename="may.pdf",
+            period_start="2025-05-01", period_end="2025-05-31"),
+    ]
+    out = rank_records(recs, "how much did QuickHaul pay in May?")
+    assert out[0]["id"] == "b"
+    assert len(rank_records(recs, "", limit=1)) == 1
+
+
 def test_duplicate_extras_respects_dismissal():
     dup = Discrepancy(
         id="d1", type="possible_duplicate", title="t", platform="p",

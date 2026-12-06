@@ -109,7 +109,8 @@ async def _run_extraction(doc: dict, data: bytes) -> None:
                 notes = "Net payout was not shown in the document; set equal to calculated earnings. Please check."
             recs.append(WorkRecord(
                 **scope, document_id=doc["id"], source_filename=doc["filename"],
-                source_page=int(_num(r.get("source_page")) or 1), source_excerpt=str(r.get("source_excerpt") or "")[:200],
+                source_page=int(_num(r.get("source_page")) or 1), source_row=_maybe_int(r.get("source_row")),
+                source_excerpt=str(r.get("source_excerpt") or "")[:200],
                 platform=str(r.get("platform") or result.get("platform") or "Unknown").strip()[:120],
                 period_start=period_start, period_end=period_end,
                 gross_earnings=gross, incentives=inc,
@@ -121,6 +122,7 @@ async def _run_extraction(doc: dict, data: bytes) -> None:
             await db.records.insert_many(recs)
         await db.documents.update_one({"id": doc["id"], **scope}, {"$set": {
             "status": "extracted", "pages": _maybe_int(result.get("pages")),
+            "document_type": str(result.get("document_type"))[:120] if result.get("document_type") else None,
             "platform_detected": str(result.get("platform"))[:120] if result.get("platform") else None,
             "overall_confidence": _num(result.get("overall_confidence")),
             "extraction_notes": str(result.get("notes"))[:500] if result.get("notes") else None,
@@ -166,7 +168,8 @@ async def upload_document(file: UploadFile = File(...), ctx: Ctx = Depends(get_c
     doc = {
         "id": str(__import__("uuid").uuid4()), **ctx.scope, "filename": file.filename or "document",
         "mime_type": mime, "size_bytes": len(data), "status": "processing", "pages": None,
-        "platform_detected": None, "overall_confidence": None, "extraction_notes": None, "error": None,
+        "document_type": None, "platform_detected": None, "overall_confidence": None,
+        "extraction_notes": None, "error": None,
         "file_id": str(file_id), "is_sample": False, "uploaded_at": now_utc(),
     }
     await db.documents.insert_one(dict(doc))

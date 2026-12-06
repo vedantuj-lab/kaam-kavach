@@ -12,6 +12,7 @@ from lib.ai import assistant_chat, assistant_system
 from lib.ctx import Ctx, clean, get_ctx
 from lib.db import db
 from lib.recon import build_analytics, compute_discrepancies, duplicate_extras, earnings_of, load_records
+from lib.retrieval import rank_records
 from models.schemas import ChatBody, ChatMessage
 
 router = APIRouter(tags=["assistant"])
@@ -19,17 +20,20 @@ logger = logging.getLogger(__name__)
 _saves: set[asyncio.Task] = set()  # keep references so pending reply saves are never garbage-collected
 
 
-async def _context(ctx: Ctx) -> str:
+async def _context(ctx: Ctx, question: str = "") -> str:
     recs = await load_records(ctx.scope)
     docs = await db.documents.find(ctx.scope, {"_id": 0}).sort("uploaded_at", 1).to_list(200)
     disc = await compute_discrepancies(ctx.scope, recs)
     a = build_analytics(recs, "all", duplicate_extras(disc))
+    shown = rank_records(recs, question)
+    hidden = len(recs) - len(shown)
     lines = [f"Workspace: {'SAMPLE (fictional demo data — say so when answering)' if ctx.ws == 'sample' else 'Worker real records'}"]
     lines.append("DOCUMENTS:")
     for i, d in enumerate(docs, 1):
         lines.append(f"[D{i}] {d['filename']} status={d['status']} platform={d.get('platform_detected')}")
-    lines.append("RECORDS (earnings = gross + incentives - deductions):")
-    for i, r in enumerate(recs, 1):
+    lines.append(f"RECORDS (earnings = gross + incentives - deductions) — {len(shown)} of {len(recs)} most relevant"
+                 + (f"; {hidden} less-relevant record(s) summarised in TOTALS only" if hidden > 0 else "") + ":")
+    for i, r in enumerate(shown, 1):
         lines.append(
             f"[R{i} · {r.get('source_filename') or 'manual'}{' p.' + str(r['source_page']) if r.get('source_page') else ''}] "
             f"{r['platform']} {r['period_start']}..{r['period_end']} gross={r['gross_earnings']} incentives={r['incentives']} "
@@ -71,7 +75,7 @@ async def clear_history(ctx: Ctx = Depends(get_ctx)):
 async def chat(body: ChatBody, ctx: Ctx = Depends(get_ctx)):
     prior = await db.chat_messages.find(ctx.scope, {"_id": 0}).sort("created_at", -1).to_list(8)
     convo = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in reversed(prior))
-    system = assistant_system(await _context(ctx), body.language)
+    system = assistant_system(await _context(ctx, body.message), body.language)
     await db.chat_messages.insert_one(ChatMessage(**ctx.scope, role="user", content=body.message).model_dump())
     prompt = (f"Earlier conversation:\n{convo}\n\n" if convo else "") + f"Worker's question: {body.message}"
 

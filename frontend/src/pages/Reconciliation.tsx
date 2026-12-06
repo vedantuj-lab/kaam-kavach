@@ -14,6 +14,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
+const STATUS_LABEL: Record<Discrepancy["status"], string> = {
+  open: "Awaiting review",
+  resolved: "Explained",
+  corrected: "Corrected",
+  dismissed: "Not an issue",
+};
+
 const TYPE_META = {
   earnings_difference: { icon: AlertTriangle, label: "Earnings difference", cls: "text-amber-600 bg-amber-50" },
   possible_duplicate: { icon: CopyCheck, label: "Possible duplicate", cls: "text-emerald-600 bg-emerald-50" },
@@ -34,7 +41,7 @@ function Card({ d }: { d: Discrepancy }) {
   });
   const m = useMutation({
     mutationFn: (status: Discrepancy["status"]) => apiPut<Discrepancy>(q(`/discrepancies/${d.id}`), { status, note: note || null }),
-    onSuccess: (r) => { toast.success(r.status === "open" ? "Re-opened" : "Marked as reviewed"); invalidateWorkData(); },
+    onSuccess: (r) => { toast.success(tr(r.status === "open" ? "Re-opened" : "Marked as reviewed")); invalidateWorkData(); },
     onError: (e) => toast.error(errorMessage(e, tr("Could not update"))),
   });
   return (
@@ -50,9 +57,10 @@ function Card({ d }: { d: Discrepancy }) {
         </div>
         <div className="text-right">
           {d.amount > 0 && <div className="font-mono text-2xl font-bold text-stone-900" data-testid={`discrepancy-amount-${d.id}`}>{inr(d.amount)}</div>}
-          <span data-testid={`discrepancy-status-${d.id}`} className={cn("mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize",
-            d.status === "open" ? "bg-amber-100 text-amber-800" : d.status === "resolved" ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-600")}>
-            {tr(d.status === "dismissed" ? "Not an issue" : d.status)}
+          <span data-testid={`discrepancy-status-${d.id}`} className={cn("mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold",
+            d.status === "open" ? "bg-amber-100 text-amber-800" : d.status === "resolved" ? "bg-emerald-100 text-emerald-800"
+              : d.status === "corrected" ? "bg-sky-100 text-sky-800" : "bg-stone-100 text-stone-600")}>
+            {tr(STATUS_LABEL[d.status])}
           </span>
         </div>
       </div>
@@ -85,6 +93,7 @@ function Card({ d }: { d: Discrepancy }) {
               <Button size="sm" onClick={() => m.mutate("resolved")} disabled={m.isPending} className="bg-[#059669] hover:bg-[#065F46]" data-testid={`discrepancy-resolve-${d.id}`}>
                 {m.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />} {t("markResolved")}
               </Button>
+              <Button size="sm" variant="outline" onClick={() => m.mutate("corrected")} disabled={m.isPending} data-testid={`discrepancy-corrected-${d.id}`}>{tr("Mark corrected")}</Button>
               <Button size="sm" variant="outline" onClick={() => m.mutate("dismissed")} disabled={m.isPending} data-testid={`discrepancy-dismiss-${d.id}`}>{t("notAnIssue")}</Button>
             </>
           ) : (

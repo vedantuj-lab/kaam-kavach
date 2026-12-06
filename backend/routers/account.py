@@ -1,0 +1,82 @@
+"""Worker profile, notifications, sample workspace reset, and the Privacy & Data Control Centre."""
+
+import json
+
+from bson import ObjectId
+from fastapi import APIRouter, Depends
+from fastapi.responses import Response
+
+from clerk_auth import require_user
+from lib.ctx import Ctx, clean, get_ctx
+from lib.db import db
+from lib.recon import compute_discrepancies
+from lib.sample import reset_sample
+from models.schemas import Notification, Profile
+from routers.documents import fs
+
+router = APIRouter(tags=["account"])
+
+
+@router.get("/profile", response_model=Profile)
+async def get_profile(user: dict = Depends(require_user)):
+    p = await db.profiles.find_one({"user_id": user["user_id"]}, {"_id": 0})
+    return Profile(**(p or {}))
+
+
+@router.put("/profile", response_model=Profile)
+async def put_profile(body: Profile, user: dict = Depends(require_user)):
+    await db.profiles.update_one({"user_id": user["user_id"]},
+                                 {"$set": {**body.model_dump(), "user_id": user["user_id"]}}, upsert=True)
+    return body
+
+
+@router.get("/notifications", response_model=list[Notification])
+async def notifications(ctx: Ctx = Depends(get_ctx)):
+    items = await db.notifications.find(ctx.scope, {"_id": 0}).sort("created_at", -1).to_list(50)
+    return [Notification(**clean(n)) for n in items]
+
+
+@router.post("/notifications/read-all")
+async def read_all(ctx: Ctx = Depends(get_ctx)):
+    await db.notifications.update_many(ctx.scope, {"$set": {"read": True}})
+    return {"ok": True}
+
+
+@router.post("/sample/reset")
+async def sample_reset(user: dict = Depends(require_user)):
+    await reset_sample(user["user_id"])
+    return {"ok": True}
+
+
+@router.get("/privacy/summary")
+async def privacy_summary(ctx: Ctx = Depends(get_ctx)):
+    out = {}
+    for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews"):
+        out[col] = await db[col].count_documents(ctx.scope)
+    return out
+
+
+@router.get("/privacy/export")
+async def export_data(ctx: Ctx = Depends(get_ctx)):
+    data = {"exported_workspace": ctx.ws,
+            "profile": await db.profiles.find_one({"user_id": ctx.user_id}, {"_id": 0, "user_id": 0}) or {}}
+    for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews"):
+        data[col] = [clean(d) for d in await db[col].find(ctx.scope, {"_id": 0, "file_id": 0}).to_list(10000)]
+    data["discrepancies"] = [d.model_dump() for d in await compute_discrepancies(ctx.scope)]
+    body = json.dumps(data, default=str, indent=2, ensure_ascii=False)
+    return Response(body, media_type="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="kaamkavach_export_{ctx.ws}.json"'})
+
+
+@router.delete("/privacy/all")
+async def delete_all(ctx: Ctx = Depends(get_ctx)):
+    """Explicit worker action from the Privacy Centre: erase everything in this workspace."""
+    async for d in db.documents.find({**ctx.scope, "file_id": {"$ne": None}}, {"file_id": 1}):
+        try:
+            await fs.delete(ObjectId(d["file_id"]))
+        except Exception:
+            pass
+    counts = {}
+    for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews"):
+        counts[col] = (await db[col].delete_many(ctx.scope)).deleted_count
+    return {"deleted": counts}

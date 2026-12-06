@@ -1,0 +1,204 @@
+{
+  "project_name": "KaamKavach AI",
+  "tagline": "Your Work. Your Records. Your Rights.",
+  "theme": "dark_and_light_fintech",
+  "app_type": "saas_app_and_dashboard",
+  "fonts": {
+    "heading": "Outfit Variable",
+    "body": "Plus Jakarta Sans Variable",
+    "mono": "JetBrains Mono Variable",
+    "import_instruction": "@import \"@fontsource-variable/outfit\";\n@import \"@fontsource-variable/plus-jakarta-sans\";\n@import \"@fontsource-variable/jetbrains-mono\";"
+  },
+  "typography": {
+    "scale_px": {
+      "display": 56,
+      "h1": 44,
+      "h2": 32,
+      "h3": 24,
+      "h4": 18,
+      "body": 16,
+      "caption": 14
+    },
+    "hierarchy_rules": {
+      "h1": "text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white font-heading",
+      "h2": "text-2xl sm:text-3xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 font-heading",
+      "h3": "text-xl sm:text-2xl font-semibold text-slate-800 dark:text-slate-100 font-heading",
+      "h4": "text-base sm:text-lg font-medium text-slate-700 dark:text-slate-200",
+      "body": "text-base leading-relaxed text-slate-600 dark:text-slate-300 font-sans",
+      "caption": "text-sm text-slate-500 dark:text-slate-400 font-sans",
+      "mono_data": "font-mono text-sm tracking-tight"
+    }
+  },
+  "colors": {
+    "palette_notes": "Deep Navy (#0B132B / #0F172A), Electric Trust Blue (#2563EB / #3B82F6), High-Precision Teal (#0D9488 / #14B8A6), Pure Crisp Slate White (#F8FAFC) for premium Indian Fintech feel (CRED / Jupiter / Razorpay style).",
+    "surfaces": [
+      {
+        "name": "page_light",
+        "kind": "solid",
+        "bg": "#F8FAFC",
+        "on_bg": "#0F172A",
+        "on_bg_muted": "#475569",
+        "roles": {
+          "link": "#2563EB",
+          "error": "#DC2626",
+          "success": "#0D9488",
+          "warning": "#D97706",
+          "border": "#E2E8F0"
+        }
+      },
+      {
+        "name": "page_dark",
+        "kind": "solid",
+        "bg": "#0B132B",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "link": "#60A5FA",
+          "error": "#F87171",
+          "success": "#2DD4BF",
+          "warning": "#FBBF24",
+          "border": "#1E293B"
+        }
+      },
+      {
+        "name": "card_light",
+        "kind": "solid",
+        "bg": "#FFFFFF",
+        "on_bg": "#0F172A",
+        "on_bg_muted": "#475569",
+        "roles": {
+          "border": "#E2E8F0",
+          "highlight": "#EFF6FF"
+        }
+      },
+      {
+        "name": "card_dark",
+        "kind": "solid",
+        "bg": "#111C44",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "border": "#1E293B",
+          "highlight": "#1E3A8A"
+        }
+      },
+      {
+        "name": "sidebar_dark",
+        "kind": "solid",
+        "bg": "#070D1E",
+        "on_bg": "#F1F5F9",
+        "on_bg_muted": "#818CF8",
+        "roles": {
+          "active_item": "#2563EB",
+          "active_text": "#FFFFFF",
+          "border": "#1E293B"
+        }
+      },
+      {
+        "name": "hero_glass_badge",
+        "kind": "solid",
+        "bg": "#1E293B",
+        "on_bg": "#E2E8F0",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "accent_chip": "#14B8A6"
+        }
+      },
+      {
+        "name": "hero_gradient_banner",
+        "kind": "gradient",
+        "contrast_against": "#070D1E",
+        "guarantee": "scrim: linear-gradient(135deg, rgba(11,19,43,0.95), rgba(7,13,30,0.98))",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "link": "#38BDF8",
+          "badge": "#0D9488"
+        }
+      }
+    ],
+    "accent": "#2563EB",
+    "on_accent": "#FFFFFF",
+    "accent_secondary": "#0D9488",
+    "on_accent_secondary": "#FFFFFF"
+  },
+  "entry_surfaces": {
+    "/": "editorial split hero with value badge and live interactive passport preview on right, trust metrics and worker problem statement below",
+    "/login": "branded split auth with gig worker rights manifesto panel left, centered Clerk Google and phone auth right",
+    "/register": "branded split auth with data sovereignty pledge panel left, quick registration form right"
+  },
+  "visual_enhancers": {
+    "card_styles": "rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#111C44]/90 shadow-sm backdrop-blur-sm transition-all duration-200 hover:shadow-md",
+    "stat_widgets": "p-5 rounded-2xl bg-gradient-to-br from-white to-slate-50 dark:from-[#111C44] dark:to-[#0B132B] border border-slate-200/80 dark:border-slate-800",
+    "badge_styles": "px-2.5 py-1 text-xs font-semibold rounded-full tracking-wide inline-flex items-center gap-1.5",
+    "ledger_status_badges": {
+      "ai_extracted": "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20",
+      "worker_confirmed": "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20",
+      "officially_verified": "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+    }
+  },
+  "layouts": {
+    "dashboard_shell": "flex h-screen bg-slate-50 dark:bg-[#0B132B] overflow-hidden",
+    "sidebar": "w-64 shrink-0 bg-[#070D1E] text-slate-200 border-r border-slate-800 flex flex-col justify-between hidden md:flex",
+    "mobile_nav": "md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#070D1E]/95 backdrop-blur-lg border-t border-slate-800 px-4 py-2 flex justify-around",
+    "topbar": "h-16 px-6 border-b border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-[#0B132B]/80 backdrop-blur-md flex items-center justify-between sticky top-0 z-40",
+    "content_area": "flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6"
+  },
+  "grids": {
+    "dashboard_summary": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4",
+    "analytics_grid": "grid grid-cols-1 lg:grid-cols-3 gap-6",
+    "ledger_reconciliation": "grid grid-cols-1 xl:grid-cols-3 gap-6",
+    "landing_features": "grid grid-cols-1 md:grid-cols-3 gap-6"
+  },
+  "motion": {
+    "page_transitions": "initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: 'easeOut' }}",
+    "card_hover": "whileHover={{ y: -2 }} transition={{ duration: 0.15 }}",
+    "modal_reveal": "initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}",
+    "toast_animation": "slide in from bottom right with spring curve"
+  },
+  "accessibility": {
+    "wcag_compliance": "AA standard verified (minimum 4.5:1 contrast for all text against respective dark and light surfaces)",
+    "aria_guidelines": "All icons have aria-hidden='true', interactive controls have explicit data-testid and aria-label",
+    "keyboard_navigation": "Visible focus-visible rings with ring-2 ring-blue-500 ring-offset-2",
+    "reduced_motion": "All motion.div elements must respect prefers-reduced-motion"
+  },
+  "component_path": {
+    "shell": "/app/frontend/src/App.tsx",
+    "pages_dir": "/app/frontend/src/pages/",
+    "components_ui": "/app/frontend/src/components/ui/",
+    "custom_components": {
+      "Sidebar": "/app/frontend/src/components/Sidebar.tsx",
+      "Header": "/app/frontend/src/components/Header.tsx",
+      "SampleWorkspaceToggle": "/app/frontend/src/components/SampleWorkspaceToggle.tsx",
+      "LanguageSwitcher": "/app/frontend/src/components/LanguageSwitcher.tsx",
+      "DocumentUploadModal": "/app/frontend/src/components/DocumentUploadModal.tsx",
+      "ExtractionReviewDrawer": "/app/frontend/src/components/ExtractionReviewDrawer.tsx",
+      "ReconciliationAlerts": "/app/frontend/src/components/ReconciliationAlerts.tsx",
+      "PassportDownloadCard": "/app/frontend/src/components/PassportDownloadCard.tsx",
+      "AssistantChatWidget": "/app/frontend/src/components/AssistantChatWidget.tsx",
+      "PrivacyControlCentre": "/app/frontend/src/components/PrivacyControlCentre.tsx"
+    }
+  },
+  "image_urls": {
+    "hero_worker": "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1200&q=80",
+    "gig_delivery_partner": "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=800&q=80",
+    "rideshare_driver": "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=800&q=80",
+    "fintech_analytics_preview": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80"
+  },
+  "instructions_to_main_agent": [
+    "1. Implement both English and Hindi UI strings using a lightweight i18n context (e.g. 'Your Work. Your Records. Your Rights.' / 'आपका काम। आपका रिकॉर्ड। आपका अधिकार।')",
+    "2. Seed the labelled 'Sample Workspace' mode toggle in topbar with Platform A (₹12,000), Platform B (₹8,500), Platform C (₹5,500), Total ₹26,000, and one ₹800 discrepancy (e.g. missing fuel incentive payout) so demo evaluators immediately see live records.",
+    "3. Build Gemini AI extraction flow with confidence scores (e.g., 94% platform match, 98% payout amount) and an editable Worker Confirmation drawer.",
+    "4. Ensure Reconciliation Engine clearly uses neutral, constructive language (e.g., 'Possible missing period' or 'Unallocated incentive difference') and NEVER accuses platforms of fraud.",
+    "5. Include Work Evidence Passport PDF generator with formal disclaimer banner stating records are aggregated from worker-provided documents.",
+    "6. Build AI Assistant chat supporting questions about monthly earnings, platform comparisons, and tax/payout queries with citations back to uploaded documents.",
+    "7. Include Privacy & Data Control Centre allowing 1-click document deletion and JSON/CSV data export.",
+    "8. Ensure every button, input, tab, and card has explicit 'data-testid' for automated testing."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "Avoid generic AI slop: use high-contrast navy/blue/teal fintech accents, rich card depths, and crisp JetBrains Mono numeric data.",
+    "Dark colors must not be used as muddy gradients; use clean solid backgrounds with 1px border highlights.",
+    "Use modern pill badges, smooth hover lifts (-translate-y-0.5), and glowing active states.",
+    "Ensure responsiveness on mobile screens (max-h-80vh for modals/drawers, bottom navigation bar for mobile gig workers)."
+  ]
+}

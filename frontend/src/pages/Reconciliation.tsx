@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { AlertTriangle, CopyCheck, CalendarX2, CheckCircle2, Calculator, FileText, RotateCcw, Loader2, ShieldAlert, UploadCloud } from "lucide-react";
 import { apiGet, apiPut, apiUpload, errorMessage } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tr } from "@/lib/i18n";
 import { inr } from "@/lib/format";
 import type { Discrepancy, DocumentOut } from "@/lib/types";
 import { EmptyState, PageHeader, Skeleton } from "@/components/kk";
@@ -29,12 +29,12 @@ function Card({ d }: { d: Discrepancy }) {
   const up = useMutation({
     mutationFn: (file: File) => apiUpload<DocumentOut>(q("/documents"), file),
     onSuccess: (doc) => { toast.success(`${doc.filename} uploaded — AI is reading it. Review it in My Records.`); invalidateWorkData(); },
-    onError: (e) => toast.error(errorMessage(e, "Upload failed")),
+    onError: (e) => toast.error(errorMessage(e, tr("Upload failed"))),
   });
   const m = useMutation({
     mutationFn: (status: Discrepancy["status"]) => apiPut<Discrepancy>(q(`/discrepancies/${d.id}`), { status, note: note || null }),
     onSuccess: (r) => { toast.success(r.status === "open" ? "Re-opened" : "Marked as reviewed"); invalidateWorkData(); },
-    onError: (e) => toast.error(errorMessage(e, "Could not update")),
+    onError: (e) => toast.error(errorMessage(e, tr("Could not update"))),
   });
   return (
     <article data-testid={`discrepancy-card-${d.id}`} className={cn("rounded-2xl border bg-white p-5 shadow-sm", d.status === "open" ? "border-amber-200" : "border-stone-200 opacity-90")}>
@@ -42,8 +42,8 @@ function Card({ d }: { d: Discrepancy }) {
         <div className="flex items-start gap-3">
           <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", meta.cls)}><meta.icon className="size-5" aria-hidden="true" /></span>
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">{meta.label}</div>
-            <h3 className="font-heading text-lg font-semibold text-stone-900" data-testid={`discrepancy-title-${d.id}`}>{d.title}</h3>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">{tr(meta.label)}</div>
+            <h3 className="font-heading text-lg font-semibold text-stone-900" data-testid={`discrepancy-title-${d.id}`}>{tr(d.title)}</h3>
             <div className="text-sm text-stone-500">{d.platform} · {d.period}</div>
           </div>
         </div>
@@ -51,15 +51,15 @@ function Card({ d }: { d: Discrepancy }) {
           {d.amount > 0 && <div className="font-mono text-2xl font-bold text-stone-900" data-testid={`discrepancy-amount-${d.id}`}>{inr(d.amount)}</div>}
           <span data-testid={`discrepancy-status-${d.id}`} className={cn("mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize",
             d.status === "open" ? "bg-amber-100 text-amber-800" : d.status === "resolved" ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-600")}>
-            {d.status === "dismissed" ? "Not an issue" : d.status}
+            {tr(d.status === "dismissed" ? "Not an issue" : d.status)}
           </span>
         </div>
       </div>
       <div className="mt-4 rounded-xl bg-stone-50 p-3 font-mono text-xs leading-relaxed text-stone-700" data-testid={`discrepancy-calculation-${d.id}`}>
-        <div className="mb-1 flex items-center gap-1.5 font-sans font-semibold text-stone-800"><Calculator className="size-3.5" /> Calculation</div>
-        {d.calculation}
+        <div className="mb-1 flex items-center gap-1.5 font-sans font-semibold text-stone-800"><Calculator className="size-3.5" />{" "}{tr("Calculation")}</div>
+        {tr(d.calculation)}
       </div>
-      <p className="mt-3 text-sm text-stone-600">{d.explanation}</p>
+      <p className="mt-3 text-sm text-stone-600">{tr(d.explanation)}</p>
       {d.sources.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {d.sources.map((s) => (
@@ -68,7 +68,7 @@ function Card({ d }: { d: Discrepancy }) {
         </div>
       )}
       <div className="mt-4 space-y-2">
-        <Textarea placeholder="Add a note (e.g., incentive credited next cycle; platform clarified)" value={note} onChange={(e) => setNote(e.target.value)} className="min-h-16 text-sm" data-testid={`discrepancy-note-${d.id}`} />
+        <Textarea placeholder={tr("Add a note (e.g., incentive credited next cycle; platform clarified)")} value={note} onChange={(e) => setNote(e.target.value)} className="min-h-16 text-sm" data-testid={`discrepancy-note-${d.id}`} />
         <div className="flex flex-wrap gap-2">
           {d.type === "possible_missing_record" && d.status === "open" && !isSample && (
             <>
@@ -110,7 +110,7 @@ export default function Reconciliation() {
       <PageHeader title={t("reconciliation")} subtitle={t("reconSub")} />
       <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm text-stone-700" data-testid="reconciliation-neutral-note">
         <ShieldAlert className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden="true" />
-        <p>These are <b>possible</b> discrepancies found by comparing figures in your own documents. They may have simple explanations (timing, adjustments, extraction errors). KaamKavach never concludes that a platform acted wrongly.</p>
+        <p>{tr("These are possible discrepancies found by comparing figures in your own documents. They may have simple explanations (timing, adjustments, extraction errors). KaamKavach never concludes that a platform acted wrongly.")}</p>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {(["earnings_difference", "possible_duplicate", "possible_missing_record"] as const).map((k) => {
@@ -119,12 +119,12 @@ export default function Reconciliation() {
           return (
             <div key={k} className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm" data-testid={`recon-summary-${k}`}>
               <span className={cn("grid size-10 place-items-center rounded-xl", M.cls)}><M.icon className="size-5" /></span>
-              <div><div className="font-mono text-xl font-bold">{n}</div><div className="text-xs text-stone-500">{M.label} (open)</div></div>
+              <div><div className="font-mono text-xl font-bold">{n}</div><div className="text-xs text-stone-500">{tr(`${M.label} (open)`)}</div></div>
             </div>
           );
         })}
       </div>
-      {openTotal > 0 && <p className="text-sm text-stone-600" data-testid="recon-open-total">Open earnings differences total <b className="font-mono">{inr(openTotal)}</b>.</p>}
+      {openTotal > 0 && <p className="text-sm text-stone-600" data-testid="recon-open-total">{tr("Open earnings differences total")}{" "}<b className="font-mono">{inr(openTotal)}</b>.</p>}
       <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
         <TabsList data-testid="recon-tabs">
           <TabsTrigger value="open" data-testid="recon-tab-open">{t("openTab")}</TabsTrigger>

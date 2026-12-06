@@ -1,6 +1,26 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { MR } from "@/lib/i18n-mr";
+import { PATTERNS, PHRASES } from "@/lib/phrases";
 
-export type Lang = "en" | "hi";
+export type Lang = "en" | "hi" | "mr";
+export const LANGS: { code: Lang; label: string }[] = [
+  { code: "en", label: "English" },
+  { code: "hi", label: "हिंदी" },
+  { code: "mr", label: "मराठी" },
+];
+
+// Module-level current language so plain helpers (tr, toasts) can translate. Pages consume the context,
+// so they — and every child they render — re-render when it changes; local state/drafts are preserved.
+let current: Lang = "en";
+
+/** Translate a literal English UI phrase. Unknown phrases fall back to English. */
+export function tr(en: string): string {
+  if (current === "en" || !en) return en;
+  const hit = PHRASES[en];
+  if (hit) return hit[current];
+  for (const [re, hi, mr] of PATTERNS) if (re.test(en)) return en.replace(re, current === "hi" ? hi : mr);
+  return en;
+}
 
 const dict = {
   tagline: { en: "Your Work. Your Records. Your Rights.", hi: "आपका काम। आपका रिकॉर्ड। आपका अधिकार।" },
@@ -106,16 +126,24 @@ interface I18n {
   setLang: (l: Lang) => void;
   t: (k: TKey) => string;
 }
+export { dict as I18N_DICT };
 const Ctx = createContext<I18n | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem("kk_lang") as Lang | null) ?? "en");
+  const [lang, setLangState] = useState<Lang>(() => {
+    const saved = localStorage.getItem("kk_lang");
+    const l: Lang = saved === "hi" || saved === "mr" ? saved : "en";
+    document.documentElement.lang = l;
+    return l;
+  });
+  current = lang;
   const setLang = (l: Lang) => {
     localStorage.setItem("kk_lang", l);
     document.documentElement.lang = l;
+    current = l;
     setLangState(l);
   };
-  const t = (k: TKey) => dict[k][lang];
+  const t = (k: TKey) => (lang === "mr" ? MR[k] : dict[k][lang]);
   return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
 }
 

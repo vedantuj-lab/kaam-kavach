@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 type Metric = "earnings" | "payout" | "days";
 import { apiGet } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tr } from "@/lib/i18n";
 import { PLATFORM_COLORS, fmtMonth, inr } from "@/lib/format";
 import type { Analytics as AnalyticsData } from "@/lib/types";
 import { EmptyState, PageHeader, Panel, Skeleton, StatCard } from "@/components/kk";
@@ -77,7 +77,7 @@ export default function Analytics() {
         </p>
       )}
       {data && data.record_count === 0 ? (
-        <EmptyState testId="analytics-empty" title="No records for this period" body="Upload and confirm documents to see your earnings analytics." />
+        <EmptyState testId="analytics-empty" title={tr("No records for this period")} body="Upload and confirm documents to see your earnings analytics." />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -151,7 +151,7 @@ export default function Analytics() {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Panel title={`${t("engagement")} summary`} testId="engagement-panel">
+            <Panel title={`${t("engagement")} ${tr("summary")}`} testId="engagement-panel">
               {e && (
                 <div className="space-y-4">
                   <div className="space-y-3">
@@ -165,8 +165,7 @@ export default function Analytics() {
                     ))}
                   </div>
                   <div className="rounded-xl bg-stone-50 p-3 text-xs text-stone-600" data-testid="engagement-reference">
-                    <div className="mb-1 flex items-center gap-1.5 font-semibold text-stone-800"><Info className="size-3.5" /> Reference only</div>
-                    Recorded: <b>{e.total_active_days}</b> active days across <b>{e.platforms_engaged}</b> platform(s) (highest on one platform: {e.max_days_single_platform}). Reference thresholds cited in draft rules: {e.reference_single_platform_days} days with one aggregator / {e.reference_multi_platform_days} days across aggregators. {e.note}
+                    <div className="mb-1 flex items-center gap-1.5 font-semibold text-stone-800"><Info className="size-3.5" />{" "}{tr("Reference only")}</div>{tr("Recorded:")}{" "}<b>{e.total_active_days}</b>{" "}{tr("active days across")}{" "}<b>{e.platforms_engaged}</b> platform(s) (highest on one platform: {e.max_days_single_platform}). Reference thresholds cited in draft rules: {e.reference_single_platform_days} days with one aggregator / {e.reference_multi_platform_days} days across aggregators. {e.note}
                   </div>
                 </div>
               )}
@@ -174,7 +173,7 @@ export default function Analytics() {
             <Panel title={<span className="flex items-center gap-2"><BookOpen className="size-4 text-emerald-600" /> {t("methodology")}</span>} testId="methodology-panel">
               <ol className="space-y-2.5 text-sm text-stone-600">
                 {data?.methodology.map((m, i) => (
-                  <li key={i} className="flex gap-2.5"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-emerald-50 font-mono text-[10px] font-bold text-emerald-700">{i + 1}</span>{m}</li>
+                  <li key={i} className="flex gap-2.5"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-emerald-50 font-mono text-[10px] font-bold text-emerald-700">{i + 1}</span>{tr(m)}</li>
                 ))}
               </ol>
             </Panel>

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Download, Trash2, Loader2, ShieldCheck, Lock, RotateCcw, Database, FileText } from "lucide-react";
 import { apiDelete, apiGet, apiPost, downloadFile, errorMessage } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tr } from "@/lib/i18n";
 import { fmtDate } from "@/lib/format";
 import type { DocumentOut, PrivacySummary } from "@/lib/types";
 import { PageHeader, Panel } from "@/components/kk";
@@ -25,22 +25,22 @@ export default function Privacy() {
   const refresh = () => { invalidateWorkData(); queryClient.invalidateQueries({ queryKey: ["privacy"] }); queryClient.invalidateQueries({ queryKey: ["chat"] }); };
   const exp = useMutation({
     mutationFn: () => downloadFile(q("/privacy/export"), `kaamkavach_export_${ws}.json`),
-    onSuccess: () => toast.success("Your data export has downloaded"),
-    onError: (e) => toast.error(errorMessage(e, "Export failed")),
+    onSuccess: () => toast.success(tr("Your data export has downloaded")),
+    onError: (e) => toast.error(errorMessage(e, tr("Export failed"))),
   });
   const delDoc = useMutation({
     mutationFn: (id: string) => apiDelete(q(`/documents/${id}`)),
-    onSuccess: () => { toast.success("Document and its records deleted"); refresh(); },
-    onError: (e) => toast.error(errorMessage(e, "Delete failed")),
+    onSuccess: () => { toast.success(tr("Document and its records deleted")); refresh(); },
+    onError: (e) => toast.error(errorMessage(e, tr("Delete failed"))),
   });
   const wipe = useMutation({
     mutationFn: () => apiDelete(q("/privacy/all")),
-    onSuccess: () => { toast.success("All data in this workspace was deleted"); setOpen(false); setConfirmText(""); refresh(); },
-    onError: (e) => toast.error(errorMessage(e, "Delete failed")),
+    onSuccess: () => { toast.success(tr("All data in this workspace was deleted")); setOpen(false); setConfirmText(""); refresh(); },
+    onError: (e) => toast.error(errorMessage(e, tr("Delete failed"))),
   });
   const reset = useMutation({
     mutationFn: () => apiPost("/sample/reset"),
-    onSuccess: () => { toast.success("Sample workspace restored"); refresh(); },
+    onSuccess: () => { toast.success(tr("Sample workspace restored")); refresh(); },
   });
 
   return (
@@ -79,8 +79,7 @@ export default function Privacy() {
             </Button>
             {isSample ? (
               <Button variant="outline" onClick={() => reset.mutate()} disabled={reset.isPending} data-testid="privacy-reset-sample" className="rounded-full">
-                <RotateCcw className="size-4" /> Reset sample data
-              </Button>
+                <RotateCcw className="size-4" />{" "}{tr("Reset sample data")}</Button>
             ) : null}
             <Button variant="destructive" onClick={() => setOpen(true)} data-testid="privacy-delete-all-button" className="rounded-full">
               <Trash2 className="size-4" /> {t("deleteAll")}
@@ -88,8 +87,8 @@ export default function Privacy() {
           </div>
         </Panel>
 
-        <Panel title="Your documents" testId="privacy-documents">
-          {(docs.data ?? []).length === 0 && <p className="py-4 text-sm text-stone-500">No documents stored.</p>}
+        <Panel title={tr("Your documents")} testId="privacy-documents">
+          {(docs.data ?? []).length === 0 && <p className="py-4 text-sm text-stone-500">{tr("No documents stored.")}</p>}
           <ul className="divide-y">
             {docs.data?.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-3 py-2.5" data-testid={`privacy-doc-${d.id}`}>
@@ -101,8 +100,7 @@ export default function Privacy() {
                   </div>
                 </div>
                 <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => delDoc.mutate(d.id)} disabled={delDoc.isPending} data-testid={`privacy-doc-delete-${d.id}`}>
-                  <Trash2 className="size-3.5" /> Delete
-                </Button>
+                  <Trash2 className="size-3.5" />{" "}{tr("Delete")}</Button>
               </li>
             ))}
           </ul>
@@ -113,11 +111,11 @@ export default function Privacy() {
         <DialogContent data-testid="privacy-delete-all-dialog">
           <DialogHeader>
             <DialogTitle>Delete all data in {isSample ? "the Sample Workspace" : "My Records"}?</DialogTitle>
-            <DialogDescription>Documents, stored files, ledger records, discrepancy reviews, notifications and assistant chats will be permanently erased. Type DELETE to confirm.</DialogDescription>
+            <DialogDescription>{tr("Documents, stored files, ledger records, discrepancy reviews, notifications and assistant chats will be permanently erased. Type DELETE to confirm.")}</DialogDescription>
           </DialogHeader>
           <Input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="DELETE" data-testid="privacy-delete-all-input" />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>{tr("Cancel")}</Button>
             <Button variant="destructive" disabled={confirmText !== "DELETE" || wipe.isPending} onClick={() => wipe.mutate()} data-testid="privacy-delete-all-confirm">
               {wipe.isPending && <Loader2 className="size-4 animate-spin" />} Delete everything
             </Button>

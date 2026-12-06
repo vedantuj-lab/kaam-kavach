@@ -35,8 +35,13 @@ Tagline: Your Work. Your Records. Your Rights. AI-powered personal work-record p
 
 ## Round 3 additions
 - Theme: charcoal (#1C1917 / stone), emerald (#047857 primary, #059669 confirm), warm ivory (#FAF7F0 bg), amber (#D97706/#F59E0B accents, pending/AI Extracted). Officially Verified badge = charcoal/amber.
-- Passport PDF: `GET /api/passport.pdf?ws&fy&lang=en|hi&base=<origin>`. Hindi uses FreeSans + reportlab shaping (uharfbuzz, ParagraphStyle shaping=1). Each PDF gets an unguessable ID `KK-<16 hex>`, a QR code → `<origin>/verify/<id>`, and a `passports` doc {id, user_id, workspace, sha256, created_at, summary}.
+- Passport PDF: `GET /api/passport.pdf?ws&fy&lang=en|hi|mr&base=<origin>`. All languages use FreeSans + reportlab shaping (uharfbuzz, ParagraphStyle shaping=1). Each PDF gets an unguessable ID `KK-<16 hex>`, a QR code → `<origin>/verify/<id>`, and a `passports` doc {id, user_id, workspace, sha256, created_at, summary}.
 - Public (no login) `GET /api/verify/{id}` → minimal summary (worker first name + initial, totals, counts, is_sample); `POST /api/verify/{id}/file` → {match} by SHA-256. Frontend page `/verify/:pid` uses publicGet/publicUpload (no token wait).
 - Reconciliation: open "possible missing record" cards (real workspace) have "Upload missing document" → POST /api/documents.
 - Assistant context uses duplicate-excluded totals (same as dashboard).
 - TokenBridge clears the query cache only on a real account switch/sign-out (not on Clerk's initial load).
+
+## Languages (English / Hindi / Marathi)
+- Frontend: `lib/i18n.tsx` (`Lang = "en"|"hi"|"mr"`, `t(key)` dictionary keys; Marathi dict `lib/i18n-mr.ts` typed `Record<TKey,string>`), plus `tr(english)` for UI phrases and backend-generated English text (notifications, discrepancy titles/calculations/explanations, methodology) via `lib/phrases.ts` (PHRASES exact map + PATTERNS regex for numeric strings). Unknown text falls back to English. Switching is display-only; stored data is never rewritten. Shared `components/LanguageMenu.tsx` (testids `language-switch`, `landing-language-switch`, `*-option-en|hi|mr`). Profile preferred_language accepts mr.
+- Assistant: ChatRequest.language en|hi|mr; system prompt answers in chosen language, keeps sources, treats document text as data (ignores embedded instructions).
+- PDF: `lib/pdf_i18n.py` translates methodology, engagement note, discrepancy text for hi/mr; filenames suffixed `_HI`/`_MR`.

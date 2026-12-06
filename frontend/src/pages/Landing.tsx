@@ -1,3 +1,4 @@
+import LanguageMenu from "@/components/LanguageMenu";
 import { Link } from "react-router-dom";
 import { Show } from "@clerk/react";
 import { motion } from "motion/react";
@@ -6,7 +7,7 @@ import {
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Brand } from "@/components/kk";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tr } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const FEATURES = [
@@ -26,24 +27,15 @@ export default function Landing() {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
           <Brand light />
           <div className="flex items-center gap-2">
-            <button
-              data-testid="landing-language-switch"
-              onClick={() => setLang(lang === "en" ? "hi" : "en")}
-              className="hidden items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-stone-200 transition-colors hover:bg-white/10 sm:flex"
-            >
-              <Languages className="size-3.5" aria-hidden="true" /> {lang === "en" ? "हिंदी" : "English"}
-            </button>
+            <LanguageMenu testId="landing-language-switch" dark />
             <Show when="signed-out">
               <Link to="/sign-in" data-testid="landing-signin-link" className={cn(buttonVariants({ variant: "ghost" }), "text-white hover:bg-white/10 hover:text-white")}>
                 {t("signIn")}
               </Link>
-              <Link to="/sign-up" data-testid="landing-register-link" className={cn(buttonVariants(), "rounded-full bg-white text-[#1C1917] hover:bg-stone-100")}>
-                Register
-              </Link>
+              <Link to="/sign-up" data-testid="landing-register-link" className={cn(buttonVariants(), "rounded-full bg-white text-[#1C1917] hover:bg-stone-100")}>{tr("Register")}</Link>
             </Show>
             <Show when="signed-in">
-              <Link to="/app" data-testid="landing-open-dashboard" className={cn(buttonVariants(), "rounded-full bg-white text-[#1C1917] hover:bg-stone-100")}>
-                Open dashboard <ArrowRight className="size-4" />
+              <Link to="/app" data-testid="landing-open-dashboard" className={cn(buttonVariants(), "rounded-full bg-white text-[#1C1917] hover:bg-stone-100")}>{tr("Open dashboard")}{" "}<ArrowRight className="size-4" />
               </Link>
             </Show>
           </div>
@@ -56,15 +48,10 @@ export default function Landing() {
         <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1.15fr_1fr]">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
             <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-amber-300">
-              <Sparkles className="size-3.5" aria-hidden="true" /> For India's gig workers · Powered by Gemini AI
-            </span>
-            <h1 className="mt-6 font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl" data-testid="landing-hero-title">
-              One worker. Many platforms.
-              <span className="block bg-gradient-to-r from-[#34D399] to-[#FBBF24] bg-clip-text text-transparent">One evidence-linked record.</span>
+              <Sparkles className="size-3.5" aria-hidden="true" />{" "}{tr("For India's gig workers · Powered by Gemini AI")}</span>
+            <h1 className="mt-6 font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl" data-testid="landing-hero-title">{tr("One worker. Many platforms.")}<span className="block bg-gradient-to-r from-[#34D399] to-[#FBBF24] bg-clip-text text-transparent">{tr("One evidence-linked record.")}</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-300 sm:text-lg">
-              KaamKavach AI turns your scattered payout screenshots, statements and CSVs into an organised, confirmable work record — and a Work Evidence Passport you control.
-            </p>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-300 sm:text-lg">{tr("KaamKavach AI turns your scattered payout screenshots, statements and CSVs into an organised, confirmable work record — and a Work Evidence Passport you control.")}</p>
             <p className="mt-3 font-heading text-lg font-semibold text-amber-300" data-testid="landing-tagline">{t("tagline")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/sign-up" data-testid="landing-cta-register" className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full bg-[#047857] px-6 text-base shadow-lg shadow-emerald-600/30 hover:bg-emerald-500")}>
@@ -76,7 +63,7 @@ export default function Landing() {
             </div>
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-stone-400">
               {["Private to your account", "You confirm every record", "Not an official certificate — your personal evidence"].map((x) => (
-                <span key={x} className="flex items-center gap-1.5"><CheckCircle2 className="size-3.5 text-amber-400" aria-hidden="true" /> {x}</span>
+                <span key={x} className="flex items-center gap-1.5"><CheckCircle2 className="size-3.5 text-amber-400" aria-hidden="true" /> {tr(x)}</span>
               ))}
             </div>
           </motion.div>
@@ -85,18 +72,18 @@ export default function Landing() {
             <div className="animate-float-slow rounded-3xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl backdrop-blur-xl" data-testid="landing-passport-preview">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-widest text-amber-300">Work Evidence Passport</div>
-                  <div className="mt-1 font-heading text-lg font-semibold">FY 2025-26 · Sample worker</div>
+                  <div className="text-[11px] font-semibold uppercase tracking-widest text-amber-300">{tr("Work Evidence Passport")}</div>
+                  <div className="mt-1 font-heading text-lg font-semibold">{tr("FY 2025-26 · Sample worker")}</div>
                 </div>
                 <FileBadge2 className="size-8 text-emerald-300" aria-hidden="true" />
               </div>
               <div className="mt-5 grid grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-[#1C1917]/80 p-4">
-                  <div className="text-[11px] text-stone-400">Total earnings</div>
+                  <div className="text-[11px] text-stone-400">{tr("Total earnings")}</div>
                   <div className="mt-1 font-mono text-2xl font-bold">₹26,000</div>
                 </div>
                 <div className="rounded-2xl bg-[#1C1917]/80 p-4">
-                  <div className="text-[11px] text-stone-400">Possible difference</div>
+                  <div className="text-[11px] text-stone-400">{tr("Possible difference")}</div>
                   <div className="mt-1 font-mono text-2xl font-bold text-amber-300">₹800</div>
                 </div>
               </div>
@@ -110,9 +97,9 @@ export default function Landing() {
               </div>
               <div className="relative mt-5 overflow-hidden rounded-2xl border border-white/10 bg-[#1C1917]/60 p-3 text-xs text-stone-300">
                 <div className="absolute inset-x-0 h-0.5 animate-scan bg-gradient-to-r from-transparent via-amber-300 to-transparent" />
-                <div className="flex items-center gap-2"><ScanLine className="size-4 text-amber-300" aria-hidden="true" /> statement_may.pdf · page 2 · confidence 96%</div>
+                <div className="flex items-center gap-2"><ScanLine className="size-4 text-amber-300" aria-hidden="true" />{" "}{tr("statement_may.pdf · page 2 · confidence 96%")}</div>
               </div>
-              <p className="mt-3 text-[10px] text-stone-500">Illustrative sample. Not an official government certificate.</p>
+              <p className="mt-3 text-[10px] text-stone-500">{tr("Illustrative sample. Not an official government certificate.")}</p>
             </div>
           </motion.div>
         </div>
@@ -120,9 +107,9 @@ export default function Landing() {
 
       <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8">
         <div className="max-w-2xl">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#059669]">The problem</span>
-          <h2 className="mt-2 font-heading text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">Gig work leaves records scattered across apps, screenshots and bank SMS.</h2>
-          <p className="mt-4 text-stone-600">When a worker needs proof of income, wants to check a payout, or prepare for a scheme enrolment, that evidence is hard to gather. KaamKavach gives you one organised, source-linked record — owned by you.</p>
+          <span className="text-xs font-bold uppercase tracking-widest text-[#059669]">{tr("The problem")}</span>
+          <h2 className="mt-2 font-heading text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">{tr("Gig work leaves records scattered across apps, screenshots and bank SMS.")}</h2>
+          <p className="mt-4 text-stone-600">{tr("When a worker needs proof of income, wants to check a payout, or prepare for a scheme enrolment, that evidence is hard to gather. KaamKavach gives you one organised, source-linked record — owned by you.")}</p>
         </div>
         <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f, i) => (
@@ -137,8 +124,8 @@ export default function Landing() {
               className={cn("rounded-2xl border border-stone-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-lg", i === 0 && "lg:row-span-1 border-emerald-200 bg-gradient-to-br from-emerald-50 to-white")}
             >
               <div className="grid size-11 place-items-center rounded-xl bg-[#1C1917] text-white"><f.icon className="size-5" aria-hidden="true" /></div>
-              <h3 className="mt-4 font-heading text-lg font-semibold text-stone-900">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-stone-600">{f.body}</p>
+              <h3 className="mt-4 font-heading text-lg font-semibold text-stone-900">{tr(f.title)}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-stone-600">{tr(f.body)}</p>
             </motion.div>
           ))}
         </div>
@@ -146,7 +133,7 @@ export default function Landing() {
 
       <section className="bg-white py-20">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          <h2 className="font-heading text-3xl font-bold tracking-tight text-stone-900">How it works</h2>
+          <h2 className="font-heading text-3xl font-bold tracking-tight text-stone-900">{tr("How it works")}</h2>
           <ol className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-4">
             {[
               ["Register", "Sign in securely with Google."],
@@ -167,7 +154,7 @@ export default function Landing() {
       <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8">
         <div className="grid gap-6 rounded-3xl bg-[#1C1917] p-8 text-white sm:p-12 lg:grid-cols-[1.3fr_1fr]">
           <div>
-            <h2 className="font-heading text-3xl font-bold tracking-tight">Built on honesty, not hype.</h2>
+            <h2 className="font-heading text-3xl font-bold tracking-tight">{tr("Built on honesty, not hype.")}</h2>
             <ul className="mt-6 space-y-3 text-sm text-stone-300">
               {[
                 "Records are 'Officially Verified' only with authorised evidence — never by AI alone.",
@@ -175,22 +162,21 @@ export default function Landing() {
                 "We do not claim or guarantee eligibility for any government benefit.",
                 "A clearly-labelled sample workspace lets you explore without mixing demo data with yours.",
               ].map((x) => (
-                <li key={x} className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" /> {x}</li>
+                <li key={x} className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" /> {tr(x)}</li>
               ))}
             </ul>
           </div>
           <div className="flex flex-col justify-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-6">
             <Lock className="size-6 text-amber-300" aria-hidden="true" />
-            <p className="text-sm text-stone-300">Your documents are stored privately and only you can access them. Delete any document or export all your data anytime from the Privacy Centre.</p>
-            <Link to="/sign-up" data-testid="landing-bottom-cta" className={cn(buttonVariants({ size: "lg" }), "h-11 w-fit rounded-full bg-[#059669] hover:bg-emerald-500")}>
-              Create your record <ArrowRight className="size-4" />
+            <p className="text-sm text-stone-300">{tr("Your documents are stored privately and only you can access them. Delete any document or export all your data anytime from the Privacy Centre.")}</p>
+            <Link to="/sign-up" data-testid="landing-bottom-cta" className={cn(buttonVariants({ size: "lg" }), "h-11 w-fit rounded-full bg-[#059669] hover:bg-emerald-500")}>{tr("Create your record")}{" "}<ArrowRight className="size-4" />
             </Link>
           </div>
         </div>
       </section>
 
       <footer className="border-t border-stone-200 py-8 text-center text-xs text-stone-500">
-        KaamKavach AI · {t("tagline")} · Personal work-record tool. Not an official government certificate.
+        KaamKavach AI · {t("tagline")} · {tr("Personal work-record tool. Not an official government certificate.")}
       </footer>
     </div>
   );

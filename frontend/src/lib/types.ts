@@ -175,7 +175,7 @@ export interface Profile {
   state: string;
   work_type: string;
   phone: string;
-  preferred_language: "en" | "hi";
+  preferred_language: "en" | "hi" | "mr";
   consent_ai_processing: boolean;
 }
 

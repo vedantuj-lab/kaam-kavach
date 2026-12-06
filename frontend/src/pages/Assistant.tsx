@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Bot, Send, Loader2, Trash2, FileText, Sparkles, User } from "lucide-react";
 import { apiDelete, apiGet, apiStream, errorMessage } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tr } from "@/lib/i18n";
 import { queryClient } from "@/lib/queryClient";
 import type { ChatMessage } from "@/lib/types";
 import { PageHeader } from "@/components/kk";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 const SUGGESTIONS = {
   en: ["What are my total earnings by platform?", "Explain my discrepancies", "Which documents am I missing?", "How many active days do I have this financial year?"],
+  mr: ["प्लॅटफॉर्मनुसार माझी एकूण कमाई किती आहे?", "माझ्या तफावती समजावून सांगा", "माझे कोणते दस्तऐवज गहाळ आहेत?", "या आर्थिक वर्षात माझे किती सक्रिय दिवस आहेत?"],
   hi: ["प्लेटफ़ॉर्म के अनुसार मेरी कुल कमाई कितनी है?", "मेरे अंतर (discrepancies) समझाइए", "मेरे कौन से दस्तावेज़ छूट गए हैं?", "इस वित्तीय वर्ष में मेरे कितने सक्रिय दिन हैं?"],
 };
 
@@ -55,7 +56,7 @@ export default function Assistant() {
       setStreaming("");
       await apiStream(q("/assistant/chat"), { message, language: lang }, (d) => setStreaming((s) => (s ?? "") + d));
     },
-    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : errorMessage(e, "Assistant unavailable")),
+    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : errorMessage(e, tr("Assistant unavailable"))),
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: ["chat", ws] });
       setStreaming(null);
@@ -64,7 +65,7 @@ export default function Assistant() {
   });
   const clear = useMutation({
     mutationFn: () => apiDelete(q("/assistant/history")),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["chat", ws] }); toast.success("Conversation cleared"); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["chat", ws] }); toast.success(tr("Conversation cleared")); },
   });
 
   const submit = (text: string) => {
@@ -81,7 +82,7 @@ export default function Assistant() {
         title={t("assistant")}
         subtitle={t("assistantSub")}
         actions={messages.length > 0 && (
-          <Button variant="outline" size="sm" onClick={() => clear.mutate()} data-testid="assistant-clear"><Trash2 className="size-3.5" /> Clear</Button>
+          <Button variant="outline" size="sm" onClick={() => clear.mutate()} data-testid="assistant-clear"><Trash2 className="size-3.5" />{" "}{tr("Clear")}</Button>
         )}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
@@ -89,7 +90,7 @@ export default function Assistant() {
           {messages.length === 0 && !pendingUser && (
             <div className="mx-auto max-w-lg py-8 text-center">
               <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-[#047857] to-[#059669] text-white shadow-lg"><Bot className="size-7" /></div>
-              <h2 className="mt-4 font-heading text-xl font-semibold">Ask about your work record</h2>
+              <h2 className="mt-4 font-heading text-xl font-semibold">{tr("Ask about your work record")}</h2>
               <p className="mt-1 text-sm text-stone-500">{isSample ? "You're in the Sample Workspace — answers use fictional demo data." : "Answers use only the documents and records in your account."}</p>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 {SUGGESTIONS[lang].map((s, i) => (
@@ -104,7 +105,7 @@ export default function Assistant() {
           {pendingUser && !messages.some((m) => m.role === "user" && m.content === pendingUser && streaming === null) && <Bubble role="user" text={pendingUser} />}
           {streaming !== null && (
             streaming === "" ? (
-              <div className="flex items-center gap-2 text-sm text-stone-500" data-testid="assistant-thinking"><Loader2 className="size-4 animate-spin" /> Reading your records…</div>
+              <div className="flex items-center gap-2 text-sm text-stone-500" data-testid="assistant-thinking"><Loader2 className="size-4 animate-spin" />{" "}{tr("Reading your records…")}</div>
             ) : <Bubble role="assistant" text={streaming} testId="assistant-streaming" />
           )}
           <div ref={endRef} />

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Search, CheckCircle2, Plus, Loader2, FileText, Trash2, Info, ExternalLink } from "lucide-react";
 import { apiBlob, apiDelete, apiGet, apiPost, errorMessage } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tr } from "@/lib/i18n";
 import { earningsOf, fmtDate, inr, pct } from "@/lib/format";
 import type { WorkRecord } from "@/lib/types";
 import { EmptyState, PageHeader, Skeleton, StatusBadge } from "@/components/kk";
@@ -30,12 +30,12 @@ function AddRecordDialog({ open, onClose }: { open: boolean; onClose: () => void
         gross_earnings: Number(f.gross_earnings) || 0, incentives: Number(f.incentives) || 0, deductions: Number(f.deductions) || 0,
         net_payout: Number(f.net_payout) || 0, active_days: Number(f.active_days) || 0, notes: "Manually entered by worker",
       }),
-    onSuccess: () => { toast.success("Record added"); invalidateWorkData(); onClose(); },
-    onError: (e) => toast.error(errorMessage(e, "Could not add record")),
+    onSuccess: () => { toast.success(tr("Record added")); invalidateWorkData(); onClose(); },
+    onError: (e) => toast.error(errorMessage(e, tr("Could not add record"))),
   });
   const field = (k: keyof typeof f, label: string, type = "number") => (
     <div className="space-y-1">
-      <Label className="text-xs">{label}</Label>
+      <Label className="text-xs">{tr(label)}</Label>
       <Input type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} data-testid={`add-record-${k}`} />
     </div>
   );
@@ -44,8 +44,8 @@ function AddRecordDialog({ open, onClose }: { open: boolean; onClose: () => void
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-lg" data-testid="add-record-dialog">
         <DialogHeader>
-          <DialogTitle>Add a record manually</DialogTitle>
-          <DialogDescription>For earnings without a document. It will be marked Worker Confirmed with source “Manually entered”.</DialogDescription>
+          <DialogTitle>{tr("Add a record manually")}</DialogTitle>
+          <DialogDescription>{tr("For earnings without a document. It will be marked Worker Confirmed with source “Manually entered”.")}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">{field("platform", "Platform", "text")}</div>
@@ -58,7 +58,7 @@ function AddRecordDialog({ open, onClose }: { open: boolean; onClose: () => void
           {field("active_days", "Active days")}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}>{tr("Cancel")}</Button>
           <Button disabled={!valid || m.isPending} onClick={() => m.mutate()} data-testid="add-record-submit">
             {m.isPending && <Loader2 className="size-4 animate-spin" />} Add record
           </Button>
@@ -100,19 +100,19 @@ export default function Ledger() {
       const blob = await apiBlob(q(`/documents/${docId}/file`));
       window.open(URL.createObjectURL(blob), "_blank");
     } catch (e) {
-      toast.error(errorMessage(e, "The source file is not available"));
+      toast.error(errorMessage(e, tr("The source file is not available")));
     }
   };
 
   const confirm = useMutation({
     mutationFn: (id: string) => apiPost<WorkRecord>(q(`/records/${id}/confirm`)),
-    onSuccess: (r) => { toast.success("Record confirmed"); setSelected(r); invalidateWorkData(); },
-    onError: (e) => toast.error(errorMessage(e, "Could not confirm")),
+    onSuccess: (r) => { toast.success(tr("Record confirmed")); setSelected(r); invalidateWorkData(); },
+    onError: (e) => toast.error(errorMessage(e, tr("Could not confirm"))),
   });
   const del = useMutation({
     mutationFn: (id: string) => apiDelete(q(`/records/${id}`)),
-    onSuccess: () => { toast.success("Record deleted"); setSelected(null); invalidateWorkData(); },
-    onError: (e) => toast.error(errorMessage(e, "Could not delete")),
+    onSuccess: () => { toast.success(tr("Record deleted")); setSelected(null); invalidateWorkData(); },
+    onError: (e) => toast.error(errorMessage(e, tr("Could not delete"))),
   });
 
   return (
@@ -142,20 +142,20 @@ export default function Ledger() {
             <SelectValue>{(v) => STATUS_LABEL[v as string]}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            {Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+            {Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{tr(v)}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-stone-600">
-        <span data-testid="ledger-count"><b className="font-mono text-stone-900">{rows.length}</b> record(s)</span>
-        <span data-testid="ledger-total">Earnings shown: <b className="font-mono text-stone-900">{inr(total)}</b></span>
+        <span data-testid="ledger-count"><b className="font-mono text-stone-900">{rows.length}</b>{" "}{tr("record(s)")}</span>
+        <span data-testid="ledger-total">{tr("Earnings shown:")}{" "}<b className="font-mono text-stone-900">{inr(total)}</b></span>
         <span className="flex items-center gap-1.5 text-xs text-stone-500"><Info className="size-3.5" /> “Officially Verified” is only shown when authorised evidence exists.</span>
       </div>
 
       {isError && <p className="text-sm text-red-600" data-testid="ledger-error">{t("loadError")}</p>}
       {isLoading ? <Skeleton className="h-64" /> : rows.length === 0 ? (
-        <EmptyState testId="ledger-empty" title="No matching records" body="Upload documents or change your filters to see records here." />
+        <EmptyState testId="ledger-empty" title={tr("No matching records")} body="Upload documents or change your filters to see records here." />
       ) : (
         <>
         <ul className="space-y-3 md:hidden" data-testid="ledger-mobile-list">
@@ -181,12 +181,12 @@ export default function Ledger() {
           <Table data-testid="ledger-table">
             <TableHeader>
               <TableRow className="bg-stone-50">
-                <TableHead>Platform</TableHead>
-                <TableHead>Reporting period</TableHead>
-                <TableHead className="text-right">Earnings</TableHead>
-                <TableHead className="hidden text-right md:table-cell">Net payout</TableHead>
-                <TableHead className="hidden lg:table-cell">Source</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{tr("Platform")}</TableHead>
+                <TableHead>{tr("Reporting period")}</TableHead>
+                <TableHead className="text-right">{tr("Earnings")}</TableHead>
+                <TableHead className="hidden text-right md:table-cell">{tr("Net payout")}</TableHead>
+                <TableHead className="hidden lg:table-cell">{tr("Source")}</TableHead>
+                <TableHead>{tr("Status")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -217,7 +217,7 @@ export default function Ledger() {
               <div className="space-y-4 px-4 pb-8">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={selected.status} testId="record-detail-status" />
-                  {selected.worker_edited && <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">Edited by worker</span>}
+                  {selected.worker_edited && <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">{tr("Edited by worker")}</span>}
                   {selected.is_sample && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">SAMPLE</span>}
                 </div>
                 <dl className="divide-y rounded-xl border">
@@ -231,13 +231,13 @@ export default function Ledger() {
                     ["Tasks / trips", String(selected.tasks_completed), null],
                   ] as [string, string, number | null][]).map(([k, v, c]) => (
                     <div key={k} className="flex items-center justify-between px-3 py-2 text-sm">
-                      <dt className="text-stone-500">{k}</dt>
+                      <dt className="text-stone-500">{tr(k)}</dt>
                       <dd className="flex items-center gap-2 font-mono font-semibold">{v}{c != null && selected.document_id && <span className="text-[10px] text-stone-400">AI {pct(c)}</span>}</dd>
                     </div>
                   ))}
                 </dl>
                 <div className="rounded-xl bg-stone-50 p-3 text-xs text-stone-600" data-testid="record-detail-source">
-                  <div className="mb-1 flex items-center gap-1.5 font-semibold text-stone-800"><FileText className="size-3.5" /> Source reference</div>
+                  <div className="mb-1 flex items-center gap-1.5 font-semibold text-stone-800"><FileText className="size-3.5" />{" "}{tr("Source reference")}</div>
                   {selected.source_filename ? `${selected.source_filename}${selected.source_page ? `, page ${selected.source_page}` : ""}` : "Manually entered by worker"}
                   {selected.source_excerpt && <p className="mt-1 italic">“{selected.source_excerpt}”</p>}
                 </div>
@@ -248,12 +248,12 @@ export default function Ledger() {
                     </Button>
                   )}
                   {selected.document_id && (
-                    <Button variant="outline" onClick={() => { setReviewDoc(selected.document_id); setSelected(null); }} data-testid="record-detail-edit">Review / edit in document</Button>
+                    <Button variant="outline" onClick={() => { setReviewDoc(selected.document_id); setSelected(null); }} data-testid="record-detail-edit">{tr("Review / edit in document")}</Button>
                   )}
                   {selected.document_id && !selected.is_sample && (
-                    <Button variant="outline" onClick={() => openSource(selected.document_id!)} data-testid="record-detail-open-source"><ExternalLink className="size-4" /> Open source file</Button>
+                    <Button variant="outline" onClick={() => openSource(selected.document_id!)} data-testid="record-detail-open-source"><ExternalLink className="size-4" />{" "}{tr("Open source file")}</Button>
                   )}
-                  <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => del.mutate(selected.id)} data-testid="record-detail-delete"><Trash2 className="size-4" /> Delete</Button>
+                  <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => del.mutate(selected.id)} data-testid="record-detail-delete"><Trash2 className="size-4" />{" "}{tr("Delete")}</Button>
                 </div>
               </div>
             </>

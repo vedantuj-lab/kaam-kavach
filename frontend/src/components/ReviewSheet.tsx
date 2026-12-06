@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { FileText, Loader2, CheckCheck, ExternalLink, Quote } from "lucide-react";
 import { apiBlob, apiGet, apiPost, errorMessage } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tr } from "@/lib/i18n";
 import { queryClient } from "@/lib/queryClient";
 import { earningsOf, inr, pct } from "@/lib/format";
 import type { DocumentDetail, FieldConfidence, RecordUpdateWithId, WorkRecord } from "@/lib/types";
@@ -65,11 +65,11 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
       return apiPost<DocumentDetail>(q(`/documents/${docId}/confirm`), { records: changes });
     },
     onSuccess: () => {
-      toast.success("Records confirmed and added to your Work Ledger");
+      toast.success(tr("Records confirmed and added to your Work Ledger"));
       invalidateWorkData();
       onClose();
     },
-    onError: (e) => toast.error(errorMessage(e, "Could not confirm records")),
+    onError: (e) => toast.error(errorMessage(e, tr("Could not confirm records"))),
   });
 
   const openSource = async () => {
@@ -78,7 +78,7 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
       const blob = await apiBlob(q(`/documents/${data.id}/file`));
       window.open(URL.createObjectURL(blob), "_blank");
     } catch (e) {
-      toast.error(errorMessage(e, "Could not open the source file"));
+      toast.error(errorMessage(e, tr("Could not open the source file")));
     }
   };
 
@@ -92,13 +92,11 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
       <SheetContent side="right" className="w-full overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-2xl" data-testid="review-sheet">
         <SheetHeader>
           <SheetTitle className="font-heading text-xl">{t("review")}</SheetTitle>
-          <SheetDescription>
-            Check every value against your document. Correct anything the AI got wrong, then confirm. Confidence shows how sure the AI is about each field.
-          </SheetDescription>
+          <SheetDescription>{tr("Check every value against your document. Correct anything the AI got wrong, then confirm. Confidence shows how sure the AI is about each field.")}</SheetDescription>
         </SheetHeader>
         <div className="space-y-4 px-4 pb-8">
           {isLoading || !data ? (
-            <div className="flex items-center gap-2 py-10 text-sm text-stone-500"><Loader2 className="size-4 animate-spin" /> Loading extraction…</div>
+            <div className="flex items-center gap-2 py-10 text-sm text-stone-500"><Loader2 className="size-4 animate-spin" />{" "}{tr("Loading extraction…")}</div>
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-stone-50 p-3">
@@ -107,46 +105,45 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold" data-testid="review-filename">{data.filename}</div>
                     <div className="text-xs text-stone-500">
-                      {data.platform_detected ?? "Unknown platform"} · {data.pages ?? "?"} page(s) · overall confidence{" "}
+                      {data.platform_detected ?? tr("Unknown platform")} · {tr(`${data.pages ?? "?"} page(s)`)} · {tr("overall confidence")}{" "}
                       <span data-testid="review-overall-confidence" className="font-mono font-semibold">{pct(data.overall_confidence)}</span>
                     </div>
                   </div>
                 </div>
                 {data.has_file && (
                   <Button variant="outline" size="sm" onClick={openSource} data-testid="review-open-source">
-                    <ExternalLink className="size-3.5" /> Open source
-                  </Button>
+                    <ExternalLink className="size-3.5" />{" "}{tr("Open source")}</Button>
                 )}
               </div>
-              {data.extraction_notes && <p className="text-xs italic text-stone-500">AI note: {data.extraction_notes}</p>}
-              {rows.length === 0 && <p className="text-sm text-stone-500" data-testid="review-no-records">No earnings records were found in this document.</p>}
+              {data.extraction_notes && <p className="text-xs italic text-stone-500">{tr("AI note:")} {data.extraction_notes}</p>}
+              {rows.length === 0 && <p className="text-sm text-stone-500" data-testid="review-no-records">{tr("No earnings records were found in this document.")}</p>}
               {rows.map((r, i) => {
                 const src = data.records[i];
                 return (
                   <div key={r.id} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm" data-testid={`review-record-${i}`}>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-                        Record {i + 1} · source page {src.source_page ?? 1}
+                        {tr(`Record ${i + 1} · source page ${src.source_page ?? 1}`)}
                       </div>
                       <StatusBadge status={src.status} testId={`review-record-${i}-status`} />
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                       <div className="space-y-1">
-                        <Label className="flex items-center justify-between text-xs">Platform <ConfidencePill value={src.confidence.platform} /></Label>
+                        <Label className="flex items-center justify-between text-xs">{tr("Platform")}{" "}<ConfidencePill value={src.confidence.platform} /></Label>
                         <Input data-testid={`review-record-${i}-platform`} value={r.platform} onChange={(e) => set(i, "platform", e.target.value)} />
                       </div>
                       <div className="space-y-1">
-                        <Label className="flex items-center justify-between text-xs">Period start <ConfidencePill value={src.confidence.period} /></Label>
+                        <Label className="flex items-center justify-between text-xs">{tr("Period start")}{" "}<ConfidencePill value={src.confidence.period} /></Label>
                         <Input type="date" data-testid={`review-record-${i}-period-start`} value={r.period_start} onChange={(e) => set(i, "period_start", e.target.value)} />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs">Period end</Label>
+                        <Label className="text-xs">{tr("Period end")}</Label>
                         <Input type="date" data-testid={`review-record-${i}-period-end`} value={r.period_end} onChange={(e) => set(i, "period_end", e.target.value)} />
                       </div>
                       {NUM_FIELDS.map((f) => (
                         <div className="space-y-1" key={f.key}>
                           <Label className="flex items-center justify-between text-xs">
-                            {f.label}
+                            {tr(f.label)}
                             {f.key in src.confidence && <ConfidencePill value={src.confidence[f.key as keyof FieldConfidence]} testId={`review-record-${i}-${f.key}-confidence`} />}
                           </Label>
                           <Input
@@ -161,12 +158,11 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
                       ))}
                     </div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-stone-50 px-3 py-2 text-xs">
-                      <span className="text-stone-600">
-                        Calculated earnings: <b className="font-mono">{inr(earningsOf(r))}</b>
+                      <span className="text-stone-600">{tr("Calculated earnings:")}{" "}<b className="font-mono">{inr(earningsOf(r))}</b>
                       </span>
                       {Math.abs(earningsOf(r) - r.net_payout) >= 1 && (
                         <span className="font-semibold text-amber-700" data-testid={`review-record-${i}-difference`}>
-                          Possible difference vs payout: {inr(Math.abs(earningsOf(r) - r.net_payout))}
+                          {tr("Possible difference vs payout:")} {inr(Math.abs(earningsOf(r) - r.net_payout))}
                         </span>
                       )}
                     </div>
@@ -178,7 +174,7 @@ export default function ReviewSheet({ docId, onClose }: { docId: string | null; 
               })}
               {rows.length > 0 && (
                 <div className="sticky bottom-0 flex flex-col gap-2 border-t bg-white/95 pt-3 backdrop-blur sm:flex-row sm:justify-end">
-                  <Button variant="outline" onClick={onClose} data-testid="review-cancel">Cancel</Button>
+                  <Button variant="outline" onClick={onClose} data-testid="review-cancel">{tr("Cancel")}</Button>
                   <Button onClick={() => confirm.mutate()} disabled={confirm.isPending} data-testid="review-confirm-all" className="bg-[#059669] hover:bg-[#065F46]">
                     {confirm.isPending ? <Loader2 className="size-4 animate-spin" /> : <CheckCheck className="size-4" />}
                     {pending ? t("confirmAll") : "Save corrections"}

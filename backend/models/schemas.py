@@ -200,7 +200,7 @@ class Profile(BaseModel):
     state: str = ""
     work_type: str = ""
     phone: str = ""
-    preferred_language: Literal["en", "hi"] = "en"
+    preferred_language: Literal["en", "hi", "mr"] = "en"
     consent_ai_processing: bool = True
 
 
@@ -215,4 +215,4 @@ class ChatMessage(BaseModel):
 
 class ChatBody(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
-    language: Literal["en", "hi"] = "en"
+    language: Literal["en", "hi", "mr"] = "en"

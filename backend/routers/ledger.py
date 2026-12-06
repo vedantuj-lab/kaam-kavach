@@ -143,7 +143,7 @@ async def dashboard(ctx: Ctx = Depends(get_ctx)):
 @router.get("/passport.pdf")
 async def passport_pdf(ctx: Ctx = Depends(get_ctx), fy: str = Query("all"), lang: str = Query("en"),
                        base: Optional[str] = Query(None, max_length=200)):
-    lang = "hi" if lang == "hi" else "en"
+    lang = lang if lang in ("hi", "mr") else "en"
     all_recs = await load_records(ctx.scope)
     recs = [r for r in all_recs if in_fy(r, fy)]
     disc = [d for d in await compute_discrepancies(ctx.scope, all_recs)
@@ -169,7 +169,7 @@ async def passport_pdf(ctx: Ctx = Depends(get_ctx), fy: str = Query("all"), lang
             "total_earnings": a.total_earnings, "confirmed_earnings": a.confirmed_earnings,
             "record_count": a.record_count, "platform_count": len(a.by_platform),
             "open_discrepancies": sum(1 for d in disc if d.status == "open")}})
-    name = f"KaamKavach_Passport{'_SAMPLE' if ctx.ws == 'sample' else ''}_{fy}{'_HI' if lang == 'hi' else ''}.pdf"
+    name = f"KaamKavach_Passport{'_SAMPLE' if ctx.ws == 'sample' else ''}_{fy}{'' if lang == 'en' else '_' + lang.upper()}.pdf"
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 

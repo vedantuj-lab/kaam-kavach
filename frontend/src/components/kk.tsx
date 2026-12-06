@@ -2,7 +2,7 @@ import { ShieldCheck, Sparkles, BadgeCheck, Loader2, AlertTriangle, CheckCircle2
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import type { DocStatus, RecordStatus } from "@/lib/types";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tr } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function Brand({ light = false, className }: { light?: boolean; className?: string }) {
@@ -64,7 +64,7 @@ export function DocStatusBadge({ status, testId }: { status: DocStatus; testId?:
   return (
     <span data-testid={testId} className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold", s.cls)}>
       {s.icon}
-      {s.label}
+      {tr(s.label)}
     </span>
   );
 }
@@ -84,7 +84,7 @@ export function PageHeader({ title, subtitle, actions, testId }: { title: string
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 data-testid={testId ?? "page-title"} className="font-heading text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-          {title}
+          {tr(title)}
         </h1>
         {subtitle && <p className="mt-1 max-w-2xl text-sm text-stone-500">{subtitle}</p>}
       </div>
@@ -111,7 +111,7 @@ export function StatCard({
     >
       <div className={cn("absolute -right-6 -top-6 size-24 rounded-full bg-gradient-to-br", ring)} />
       <div className="relative flex items-start justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">{label}</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">{tr(label)}</span>
         <span className={cn("grid size-9 place-items-center rounded-xl bg-stone-50", ring.split(" ").pop())}>{icon}</span>
       </div>
       <div data-testid={`${testId}-value`} className="relative mt-3 font-mono text-2xl font-bold tracking-tight text-stone-900">
@@ -128,8 +128,8 @@ export function EmptyState({ title, body, action, testId }: { title: string; bod
       <div className="grid size-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
         <FileText className="size-6" aria-hidden="true" />
       </div>
-      <h3 className="mt-4 font-heading text-lg font-semibold text-stone-900">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-stone-500">{body}</p>
+      <h3 className="mt-4 font-heading text-lg font-semibold text-stone-900">{tr(title)}</h3>
+      <p className="mt-1 max-w-sm text-sm text-stone-500">{tr(body)}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -140,7 +140,7 @@ export function Panel({ title, action, children, className, testId }: { title?: 
     <section data-testid={testId} className={cn("rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm", className)}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="font-heading text-base font-semibold text-stone-900">{title}</h2>}
+          {title && <h2 className="font-heading text-base font-semibold text-stone-900">{typeof title === "string" ? tr(title) : title}</h2>}
           {action}
         </div>
       )}

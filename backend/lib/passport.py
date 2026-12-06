@@ -13,6 +13,7 @@ from reportlab.graphics.barcode.qr import QrCodeWidget
 from reportlab.graphics.shapes import Drawing
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from lib.pdf_i18n import NOTE, methodology, tx
 from lib.recon import earnings_of, inr
 from models.schemas import Analytics, Discrepancy
 
@@ -31,7 +32,8 @@ IVORY = colors.HexColor("#FAF7F0")
 
 
 def _styles(lang: str) -> dict:
-    reg, bold, sh = ("FS", "FSB", 1) if lang == "hi" else ("DV", "DVB", 0)
+    # FreeSans covers Latin + Devanagari, so Devanagari names/platforms also render in the English PDF.
+    reg, bold, sh = "FS", "FSB", 1
     return {
         "title": ParagraphStyle("t", fontName=bold, fontSize=20, textColor=NAVY, leading=26, shaping=sh),
         "sub": ParagraphStyle("s", fontName=reg, fontSize=9.5, textColor=MUTED, leading=13, shaping=sh),
@@ -91,6 +93,28 @@ L = {
                        "'आधिकारिक रूप से सत्यापित' स्थिति केवल अधिकृत साक्ष्य होने पर ही दी जाती है। क्यूआर जाँच केवल यह पुष्टि करती है कि "
                        "यह फ़ाइल कामकवच एआई द्वारा बनाई गई है और बदली नहीं गई है — यह नहीं कि आँकड़े आधिकारिक रूप से सत्यापित हैं।"),
     },
+    "mr": {
+        "sample": "नमुना कार्यक्षेत्र — काल्पनिक प्रात्यक्षिक डेटा. ही कोणत्याही खऱ्या कामगाराची नोंद नाही.",
+        "title": "कामकवच एआय · कार्य पुरावा पासपोर्ट", "tag": "तुमचे काम. तुमच्या नोंदी. तुमचे हक्क.",
+        "pid": "पासपोर्ट आयडी", "gen": "तयार केले", "fy": "आर्थिक वर्ष", "ally": "सर्व वर्षे",
+        "worker": "कामगार", "wcols": ["नाव", "शहर / राज्य", "कामाचा प्रकार", "प्लॅटफॉर्म"],
+        "summary": "कमाईचा सारांश", "scols": ["एकूण कमाई", "कामगाराने पुष्टी केलेली", "पुष्टी बाकी", "नमूद निव्वळ देयके", "नोंदी"],
+        "plat": "प्लॅटफॉर्मनिहाय कमाई आणि सहभाग", "pcols": ["प्लॅटफॉर्म", "कमाई", "पुष्टी", "निव्वळ देयक", "सक्रिय दिवस", "कामे"],
+        "eng": "सहभाग क्रेडिट: {p} प्लॅटफॉर्मवर {d} नोंदवलेले सक्रिय दिवस ({c} पुष्टी).",
+        "dup": "टीप: {n} संभाव्य दुहेरी नोंदी खाली दाखवल्या आहेत, पण कामगाराच्या तपासणीपर्यंत एकूणमध्ये फक्त एकदाच मोजल्या आहेत.",
+        "recs": "स्रोत संदर्भांसह सहभाग नोंदी", "rcols": ["प्लॅटफॉर्म", "कालावधी", "कमाई", "देयक", "दिवस", "स्थिती", "स्रोत"],
+        "none": "कोणतीही नोंद नाही", "manual": "हाताने नोंद", "edited": " (संपादित)",
+        "disc": "संभाव्य तफावती", "dcols": ["प्रकार", "प्लॅटफॉर्म / कालावधी", "गणना", "स्थिती"],
+        "nodisc": "निवडलेल्या नोंदींमध्ये कोणतीही संभाव्य तफावत आढळली नाही.", "method": "गणना पद्धत",
+        "status": {"ai_extracted": "एआयने काढलेले", "worker_confirmed": "कामगाराने पुष्टी केलेले", "officially_verified": "अधिकृतपणे सत्यापित"},
+        "dstatus": {"open": "खुली", "resolved": "सुटली", "dismissed": "समस्या नाही"},
+        "qr": "सत्यता तपासण्यासाठी स्कॅन करा", "verify": "येथे पडताळा",
+        "disclaimer": ("अस्वीकरण: हा कार्य पुरावा पासपोर्ट कामगाराने दिलेल्या दस्तऐवजांमधून आणि एआयच्या मदतीने काढलेल्या, कामगाराने "
+                       "तपासलेल्या माहितीतून तयार केलेली वैयक्तिक नोंद आहे. हे अधिकृत सरकारी प्रमाणपत्र नाही, कोणत्याही प्लॅटफॉर्म किंवा "
+                       "प्राधिकरणाने जारी किंवा समर्थित केलेले नाही, आणि कोणत्याही सरकारी लाभ, कर्ज किंवा योजनेच्या पात्रतेची हमी देत नाही. "
+                       "'अधिकृतपणे सत्यापित' स्थिती फक्त अधिकृत पुरावा असल्यासच दिली जाते. QR तपासणी फक्त ही फाइल कामकवच एआयने तयार केली "
+                       "आहे आणि बदललेली नाही याची खात्री करते — आकडे अधिकृतपणे सत्यापित आहेत असे नाही."),
+    },
 }
 STATUS = L["en"]["status"]
 
@@ -119,7 +143,7 @@ def _table(rows, widths, header_bg=NAVY):
 def build_passport(profile: dict, records: list[dict], analytics: Analytics, discrepancies: list[Discrepancy],
                    is_sample: bool, passport_id: str, lang: str = "en", verify_url: str | None = None) -> bytes:
     global S
-    lang = "hi" if lang == "hi" else "en"
+    lang = lang if lang in ("hi", "mr") else "en"
     S, T = _styles(lang), L[lang]
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm, topMargin=14 * mm,
@@ -155,7 +179,7 @@ def build_passport(profile: dict, records: list[dict], analytics: Analytics, dis
                 for p in analytics.by_platform], [44 * mm, 28 * mm, 28 * mm, 28 * mm, 25 * mm, 25 * mm]),
         Spacer(1, 4),
         Paragraph(T["eng"].format(d=eng.total_active_days, c=eng.confirmed_active_days, p=eng.platforms_engaged)
-                  + ("" if lang == "hi" else f" {eng.note}"), S["b"]),
+                  + f" {NOTE.get(lang, eng.note)}", S["b"]),
     ]
     if analytics.excluded_duplicates:
         el.append(Paragraph(T["dup"].format(n=analytics.excluded_duplicates), S["b"]))
@@ -170,13 +194,13 @@ def build_passport(profile: dict, records: list[dict], analytics: Analytics, dis
     ]
     if discrepancies:
         el.append(_table([T["dcols"]] +
-                         [[d.title, f"{d.platform}<br/>{d.period}", d.calculation,
+                         [[tx(d.title, lang), f"{d.platform}<br/>{d.period}", tx(d.calculation, lang),
                            T["dstatus"].get(d.status, d.status) + (f": {d.resolution_note}" if d.resolution_note else "")]
                           for d in discrepancies],
                          [38 * mm, 36 * mm, 76 * mm, 28 * mm]))
     else:
         el.append(Paragraph(T["nodisc"], S["b"]))
-    el += [Paragraph(T["method"], S["h"])] + [Paragraph(f"• {m}", S["b"]) for m in analytics.methodology]
+    el += [Paragraph(T["method"], S["h"])] + [Paragraph(f"• {m}", S["b"]) for m in methodology(analytics.methodology, lang)]
     if verify_url:
         el.append(Paragraph(f"{T['verify']}: {verify_url}", S["sub"]))
     el += [Spacer(1, 10), Paragraph(T["disclaimer"], S["warn"])]

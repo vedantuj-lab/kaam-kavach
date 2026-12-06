@@ -4,7 +4,7 @@ import { useUser } from "@clerk/react";
 import { toast } from "sonner";
 import { Loader2, Save } from "lucide-react";
 import { apiGet, apiPut, errorMessage } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tr, LANGS, type Lang } from "@/lib/i18n";
 import { queryClient } from "@/lib/queryClient";
 import type { Profile as ProfileData } from "@/lib/types";
 import { PageHeader, Panel, Skeleton } from "@/components/kk";
@@ -27,12 +27,12 @@ export default function Profile() {
   }, [data, user?.fullName]);
   const save = useMutation({
     mutationFn: () => apiPut<ProfileData>("/profile", f),
-    onSuccess: (p) => { toast.success("Profile saved"); setLang(p.preferred_language); queryClient.invalidateQueries({ queryKey: ["profile"] }); queryClient.invalidateQueries({ queryKey: ["dashboard"] }); },
-    onError: (e) => toast.error(errorMessage(e, "Could not save profile")),
+    onSuccess: (p) => { toast.success(tr("Profile saved")); setLang(p.preferred_language); queryClient.invalidateQueries({ queryKey: ["profile"] }); queryClient.invalidateQueries({ queryKey: ["dashboard"] }); },
+    onError: (e) => toast.error(errorMessage(e, tr("Could not save profile"))),
   });
   const text = (k: "full_name" | "city" | "state" | "phone", label: string, ph = "") => (
     <div className="space-y-1.5">
-      <Label htmlFor={k}>{label}</Label>
+      <Label htmlFor={k}>{tr(label)}</Label>
       <Input id={k} value={f[k]} placeholder={ph} onChange={(e) => setF({ ...f, [k]: e.target.value })} data-testid={`profile-${k}`} />
     </div>
   );
@@ -41,29 +41,29 @@ export default function Profile() {
       <PageHeader title={t("profile")} subtitle={t("profileSub")} />
       {isLoading ? <Skeleton className="h-80" /> : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
-          <Panel title="Worker details" testId="profile-form">
+          <Panel title={tr("Worker details")} testId="profile-form">
             <form className="grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
               <div className="sm:col-span-2">{text("full_name", "Full name (as on Passport)")}</div>
               {text("city", "City", "e.g. Bengaluru")}
               {text("state", "State", "e.g. Karnataka")}
               {text("phone", "Phone (optional)", "+91")}
               <div className="space-y-1.5">
-                <Label>Primary work type</Label>
+                <Label>{tr("Primary work type")}</Label>
                 <Select value={f.work_type || ""} onValueChange={(v: string) => setF({ ...f, work_type: v })}>
-                  <SelectTrigger className="w-full" data-testid="profile-work-type"><SelectValue>{(v) => (v as string) || "Select work type"}</SelectValue></SelectTrigger>
-                  <SelectContent>{WORK_TYPES.map((w) => <SelectItem key={w} value={w}>{w}</SelectItem>)}</SelectContent>
+                  <SelectTrigger className="w-full" data-testid="profile-work-type"><SelectValue>{(v) => (v ? tr(v as string) : tr("Select work type"))}</SelectValue></SelectTrigger>
+                  <SelectContent>{WORK_TYPES.map((w) => <SelectItem key={w} value={w}>{tr(w)}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>Preferred language</Label>
-                <Select value={f.preferred_language} onValueChange={(v: string) => setF({ ...f, preferred_language: v as "en" | "hi" })}>
-                  <SelectTrigger className="w-full" data-testid="profile-language"><SelectValue>{(v) => (v === "hi" ? "हिंदी (Hindi)" : "English")}</SelectValue></SelectTrigger>
-                  <SelectContent><SelectItem value="en">English</SelectItem><SelectItem value="hi">हिंदी (Hindi)</SelectItem></SelectContent>
+                <Label>{tr("Preferred language")}</Label>
+                <Select value={f.preferred_language} onValueChange={(v: string) => setF({ ...f, preferred_language: v as Lang })}>
+                  <SelectTrigger className="w-full" data-testid="profile-language"><SelectValue>{(v) => LANGS.find((l) => l.code === v)?.label ?? "English"}</SelectValue></SelectTrigger>
+                  <SelectContent>{LANGS.map((l) => <SelectItem key={l.code} value={l.code} data-testid={`profile-language-${l.code}`}>{l.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <label className="flex items-start gap-3 rounded-xl border bg-stone-50 p-3 text-sm sm:col-span-2">
                 <Checkbox checked={f.consent_ai_processing} onCheckedChange={(c) => setF({ ...f, consent_ai_processing: !!c })} data-testid="profile-consent" />
-                <span className="text-stone-700">I agree that my uploaded documents are processed by AI (Google Gemini) solely to extract my work records.</span>
+                <span className="text-stone-700">{tr("I agree that my uploaded documents are processed by AI (Google Gemini) solely to extract my work records.")}</span>
               </label>
               <div className="sm:col-span-2">
                 <Button type="submit" disabled={save.isPending} data-testid="profile-save" className="rounded-full">
@@ -72,7 +72,7 @@ export default function Profile() {
               </div>
             </form>
           </Panel>
-          <Panel title="Account" testId="profile-account">
+          <Panel title={tr("Account")} testId="profile-account">
             <div className="flex items-center gap-3">
               {user?.imageUrl && <img src={user.imageUrl} alt="" className="size-12 rounded-full" />}
               <div>
@@ -80,7 +80,7 @@ export default function Profile() {
                 <div className="text-sm text-stone-500" data-testid="profile-account-email">{user?.primaryEmailAddress?.emailAddress}</div>
               </div>
             </div>
-            <p className="mt-4 text-xs text-stone-500">Your records are linked to this account only. Use the menu at the top right to manage your account or sign out.</p>
+            <p className="mt-4 text-xs text-stone-500">{tr("Your records are linked to this account only. Use the menu at the top right to manage your account or sign out.")}</p>
           </Panel>
         </div>
       )}

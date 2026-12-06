@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { SignIn, SignUp } from "@clerk/react";
 import { ShieldCheck, FileSearch, Scale, Lock } from "lucide-react";
 import { Brand } from "@/components/kk";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, tr } from "@/lib/i18n";
 
 export default function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   const { t } = useI18n();
@@ -35,7 +35,7 @@ export default function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-stone-500">Personal work-record tool. Not an official government certificate.</p>
+        <p className="relative text-xs text-stone-500">{tr("Personal work-record tool. Not an official government certificate.")}</p>
       </aside>
       <main className="flex flex-col items-center justify-center gap-6 bg-[#FAF7F0] px-4 py-10">
         <Link to="/" className="lg:hidden" data-testid="auth-brand-link-mobile"><Brand /></Link>

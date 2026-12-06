@@ -1,3 +1,4 @@
+import LanguageMenu from "@/components/LanguageMenu";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { UserButton } from "@clerk/react";
@@ -6,7 +7,7 @@ import {
   LayoutDashboard, FileUp, BookOpenCheck, Scale, BarChart3, FileBadge2, Bot, UserRound, Lock, Bell, FlaskConical, Languages,
 } from "lucide-react";
 import { apiGet, apiPost } from "@/lib/api";
-import { useI18n, type TKey } from "@/lib/i18n";
+import { useI18n, type TKey, tr } from "@/lib/i18n";
 import { useWs } from "@/lib/workspace";
 import type { AppNotification } from "@/lib/types";
 import { queryClient } from "@/lib/queryClient";
@@ -30,7 +31,7 @@ function WorkspaceToggle() {
   const { ws, setWs } = useWs();
   const { t } = useI18n();
   return (
-    <div className="flex items-center rounded-full border border-stone-200 bg-stone-100 p-0.5 text-xs font-semibold" role="group" aria-label="Workspace">
+    <div className="flex items-center rounded-full border border-stone-200 bg-stone-100 p-0.5 text-xs font-semibold" role="group" aria-label={tr("Workspace")}>
       {(["real", "sample"] as const).map((w) => (
         <button
           key={w}
@@ -52,19 +53,7 @@ function WorkspaceToggle() {
 }
 
 function LanguageSwitch() {
-  const { lang, setLang } = useI18n();
-  return (
-    <button
-      type="button"
-      data-testid="language-switch"
-      onClick={() => setLang(lang === "en" ? "hi" : "en")}
-      className="flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition-colors hover:border-emerald-300 hover:text-emerald-700"
-      aria-label="Switch language"
-    >
-      <Languages className="size-3.5" aria-hidden="true" />
-      {lang === "en" ? "हिंदी" : "English"}
-    </button>
-  );
+  return <LanguageMenu />;
 }
 
 function Notifications() {
@@ -104,7 +93,7 @@ function Notifications() {
           </button>
         </div>
         <div className="max-h-80 overflow-y-auto" data-testid="notifications-list">
-          {(data ?? []).length === 0 && <p className="px-4 py-6 text-center text-sm text-stone-500">No notifications yet.</p>}
+          {(data ?? []).length === 0 && <p className="px-4 py-6 text-center text-sm text-stone-500">{tr("No notifications yet.")}</p>}
           {(data ?? []).map((n) => (
             <button
               key={n.id}
@@ -114,9 +103,9 @@ function Notifications() {
             >
               <div className="flex items-center gap-2">
                 <span className={cn("size-2 rounded-full", n.kind === "warning" ? "bg-amber-500" : n.kind === "success" ? "bg-emerald-500" : "bg-emerald-500")} />
-                <span className="text-sm font-semibold text-stone-900">{n.title}</span>
+                <span className="text-sm font-semibold text-stone-900">{tr(n.title)}</span>
               </div>
-              <p className="mt-0.5 text-xs text-stone-500">{n.body}</p>
+              <p className="mt-0.5 text-xs text-stone-500">{tr(n.body)}</p>
             </button>
           ))}
         </div>
@@ -159,9 +148,7 @@ export default function AppShell() {
           </nav>
         </div>
         <div className="m-3 rounded-xl border border-stone-800 bg-[#292524] p-3 text-[11px] leading-relaxed text-stone-400">
-          <Lock className="mb-1 size-3.5 text-amber-400" aria-hidden="true" />
-          Your documents are private to your account. KaamKavach never marks records officially verified without authorised evidence.
-        </div>
+          <Lock className="mb-1 size-3.5 text-amber-400" aria-hidden="true" />{tr("Your documents are private to your account. KaamKavach never marks records officially verified without authorised evidence.")}</div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -225,9 +212,7 @@ function MobileMore() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger data-testid="mobile-nav-more" className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium text-stone-400">
-        <span className="grid size-5 place-items-center text-base leading-none">⋯</span>
-        More
-      </PopoverTrigger>
+        <span className="grid size-5 place-items-center text-base leading-none">⋯</span>{tr("More")}</PopoverTrigger>
       <PopoverContent side="top" align="end" className="w-52 p-1">
         {NAV.filter((n) => !n.mobile).map((n) => (
           <button

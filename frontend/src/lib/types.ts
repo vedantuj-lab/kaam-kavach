@@ -19,7 +19,7 @@ export interface WorkRecord {
   document_id: string | null;
   source_filename: string | null;
   source_page: number | null;
-  source_row?: number | null;
+  source_row: number | null;
   source_excerpt: string | null;
   platform: string;
   period_start: string;
@@ -64,8 +64,8 @@ export interface DocumentOut {
   size_bytes: number;
   status: DocStatus;
   pages: number | null;
-  document_type?: string | null;
   platform_detected: string | null;
+  document_type: string | null;
   overall_confidence: number | null;
   extraction_notes: string | null;
   error: string | null;
@@ -81,7 +81,7 @@ export interface DocumentDetail extends DocumentOut {
 
 export interface Discrepancy {
   id: string;
-  type: "earnings_difference" | "possible_duplicate" | "possible_missing_record" | "unusual_deduction";
+  type: "earnings_difference" | "possible_duplicate" | "possible_missing_record" | "overlapping_period" | "unusual_deduction";
   title: string;
   platform: string;
   period: string;
@@ -90,22 +90,8 @@ export interface Discrepancy {
   explanation: string;
   record_ids: string[];
   sources: string[];
-  status: "open" | "resolved" | "corrected" | "dismissed";
+  status: "open" | "resolved" | "dismissed";
   resolution_note: string | null;
-}
-
-export interface Insight {
-  kind: "action" | "trend" | "comparison" | "deduction" | "gap" | "completeness";
-  title: string;
-  body: string;
-  record_ids: string[];
-  sources: string[];
-  confidence: "high" | "medium";
-}
-
-export interface InsightsOut {
-  insights: Insight[];
-  summary: string;
 }
 
 export interface PlatformStat {
@@ -137,14 +123,6 @@ export interface EngagementSummary {
   note: string;
 }
 
-export interface EarningsForecast {
-  average_monthly: number;
-  estimated_next_month: number;
-  projected_fy_total: number | null;
-  months_with_records: number;
-  note: string;
-}
-
 export interface Analytics {
   fy: string;
   available_fys: string[];
@@ -157,7 +135,6 @@ export interface Analytics {
   by_platform: PlatformStat[];
   by_month: MonthStat[];
   engagement: EngagementSummary;
-  forecast: EarningsForecast;
   methodology: string[];
 }
 
@@ -176,7 +153,6 @@ export interface AppNotification {
   title: string;
   body: string;
   link: string | null;
-  ref?: string | null;
   read: boolean;
   created_at: string;
 }
@@ -236,4 +212,60 @@ export interface PassportCheck {
 
 export interface FileCheck {
   match: boolean;
+}
+
+// ---- Financial insights (mirrors backend/models/schemas.py) ----
+export interface MonthInsight {
+  month: string;
+  earnings: number;
+  net_payout: number;
+  deductions: number;
+  deduction_rate: number | null;
+  change_pct: number | null;
+  prev_month: string | null;
+  top_platform: string;
+  active_days: number;
+  records: number;
+  confirmed_share: number;
+  sources: string[];
+}
+
+export interface PlatformInsight {
+  platform: string;
+  earnings: number;
+  share_pct: number;
+  per_active_day: number | null;
+  deduction_rate: number | null;
+  records: number;
+}
+
+export interface Forecast {
+  month: string;
+  estimate: number;
+  low: number;
+  high: number;
+  basis_months: string[];
+  confidence: "low" | "medium" | "high";
+  method: string;
+}
+
+export interface Insights {
+  fy: string;
+  months: MonthInsight[];
+  platforms: PlatformInsight[];
+  forecast: Forecast | null;
+  unusual_deductions: number;
+  open_findings: number;
+  excluded_duplicates: number;
+}
+
+export interface InsightSummaryRequest {
+  fy: string;
+  language: "en" | "hi" | "mr";
+}
+
+export interface InsightSummary {
+  text: string;
+  generated_at: string;
+  cached: boolean;
 }

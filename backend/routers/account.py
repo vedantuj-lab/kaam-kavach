@@ -60,7 +60,7 @@ async def sample_reset(user: dict = Depends(require_user)):
 async def privacy_summary(ctx: Ctx = Depends(get_ctx)):
     out = {}
     # passports: issued QR summaries stop verifying once the worker erases their data.
-    for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews", "passports"):
+    for col in ("documents", "records", "notifications", "chat_messages", "discrepancy_reviews", "passports", "insight_summaries"):
         out[col] = await db[col].count_documents(ctx.scope)
     return out
 

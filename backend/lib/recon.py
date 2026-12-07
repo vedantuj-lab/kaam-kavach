@@ -5,10 +5,9 @@ import hashlib
 from collections import defaultdict
 from datetime import date
 
-from lib.dates import today_iso
 from lib.db import db
-from models.schemas import (Analytics, CompletenessItem, Discrepancy, EarningsForecast,
-                            EngagementSummary, MonthStat, PlatformStat)
+from models.schemas import (Analytics, CompletenessItem, Discrepancy, EngagementSummary,
+                            MonthStat, PlatformStat)
 
 
 def earnings_of(r: dict) -> float:
@@ -130,20 +129,81 @@ async def compute_discrepancies(scope: dict, records: list[dict] | None = None) 
                     record_ids=[], sources=[],
                 ))
 
-    # Unusually high deductions: >20% of gross+incentives and at least ₹100, so tiny records don't flag.
+    # Overlapping periods: same platform, different date ranges that share days (exact duplicates handled above).
+    by_p = defaultdict(list)
     for r in recs:
+        by_p[r["platform"].strip().lower()].append(r)
+    for items in by_p.values():
+        items = sorted(items, key=lambda r: (r["period_start"], r["period_end"]))
+        for i, a in enumerate(items):
+            for b in items[i + 1:]:
+                if b["period_start"] > a["period_end"]:
+                    break
+                if (a["period_start"], a["period_end"]) == (b["period_start"], b["period_end"]):
+                    continue
+                o_start, o_end = max(a["period_start"], b["period_start"]), min(a["period_end"], b["period_end"])
+                days = (date.fromisoformat(o_end) - date.fromisoformat(o_start)).days + 1
+                smaller = min(earnings_of(a), earnings_of(b))
+                out.append(Discrepancy(
+                    id=_key("ovl", *sorted([a["id"], b["id"]])), type="overlapping_period",
+                    title=f"Overlapping periods ({days} days)",
+                    platform=a["platform"], period=f"{o_start} to {o_end}", amount=0,
+                    calculation=(f"Record {a['period_start']} to {a['period_end']} and record {b['period_start']} to "
+                                 f"{b['period_end']} share {days} days; if they describe the same work, up to "
+                                 f"{inr(smaller)} could be counted twice"),
+                    explanation=("Two statements from this platform cover some of the same days. This is common when a "
+                                 "weekly and a monthly statement are both uploaded. Check whether they describe the same "
+                                 "work; if they do, keep the one you prefer. Overlap alone does not mean anything is wrong."),
+                    record_ids=[a["id"], b["id"]], sources=[_src(a), _src(b)],
+                ))
+
+    # Unusual deductions: a record's deduction share clearly above the worker's own usual share on that platform.
+    for items in by_p.values():
+        based = [r for r in items if r["gross_earnings"] + r["incentives"] > 0]
+        if len(based) < 3:
+            continue
+        for r in based:
+            base = r["gross_earnings"] + r["incentives"]
+            share = r["deductions"] / base
+            others = sorted(x["deductions"] / (x["gross_earnings"] + x["incentives"]) for x in based if x is not r)
+            mid = len(others) // 2
+            usual = others[mid] if len(others) % 2 else (others[mid - 1] + others[mid]) / 2
+            if share - usual >= 0.10 and share >= usual * 1.5:
+                excess = round(r["deductions"] - usual * base, 2)
+                out.append(Discrepancy(
+                    id=_key("ded", r["id"], f"{share:.3f}"), type="unusual_deduction",
+                    title=f"Deductions higher than usual ({share * 100:.0f}% vs {usual * 100:.0f}%)",
+                    platform=r["platform"], period=f"{r['period_start']} to {r['period_end']}", amount=excess,
+                    calculation=(f"Deductions {inr(r['deductions'])} ÷ (gross {inr(r['gross_earnings'])} + incentives "
+                                 f"{inr(r['incentives'])}) = {share * 100:.1f}%; your usual share on this platform is "
+                                 f"{usual * 100:.1f}% (median of {len(others)} other records); about {inr(excess)} above usual"),
+                    explanation=("Deductions in this period were clearly higher than your own usual share on this platform. "
+                                 "This can come from commission changes, penalties, fuel or equipment charges, or an "
+                                 "extraction error. Check the statement and ask the platform for a breakdown if unclear. "
+                                 "This is not a finding of wrongdoing."),
+                    record_ids=[r["id"]], sources=[_src(r)],
+                ))
+
+    # Small samples: with fewer than 3 earning records on a platform there is no baseline to compare
+    # against, so fall back to a fixed threshold (deductions >= ₹100 and >20% of gross + incentives).
+    thin = {p for p, items in by_p.items()
+            if sum(1 for r in items if r["gross_earnings"] + r["incentives"] > 0) < 3}
+    for r in recs:
+        if r["platform"].strip().lower() not in thin:
+            continue
         ded = r.get("deductions", 0)
         base = r.get("gross_earnings", 0) + r.get("incentives", 0)
         if ded >= 100 and base > 0 and ded / base > 0.20:
             pct = round(ded / base * 100)
             out.append(Discrepancy(
-                id=_key("ded", r["id"], f"{ded:.2f}"), type="unusual_deduction",
+                id=_key("dedf", r["id"], f"{ded:.2f}"), type="unusual_deduction",
                 title=f"Possible unusually high deductions of {inr(ded)}",
                 platform=r["platform"], period=f"{r['period_start']} to {r['period_end']}",
                 amount=ded,
                 calculation=(f"Deductions {inr(ded)} vs earnings {inr(base)} ({pct}%); "
                              f"threshold is 20% of earnings and at least ₹100"),
-                explanation=("This record shows deductions above our review threshold. Platforms sometimes "
+                explanation=("This record shows deductions above our review threshold (too few records on this "
+                             "platform to compare with your usual share). Platforms sometimes "
                              "deduct commissions, penalties or adjustments that are explained elsewhere in the "
                              "statement. Check the source document — this is not a finding of wrongdoing."),
                 record_ids=[r["id"]], sources=[_src(r)],
@@ -207,23 +267,6 @@ def build_analytics(recs_all: list[dict], fy: str, exclude: set[str] | None = No
         m_days[mk][r["platform"]] += r.get("active_days", 0)
     total = round(sum(p["earnings"] for p in plat.values()), 2)
     confirmed = round(sum(p["confirmed"] for p in plat.values()), 2)
-    # Estimate-only forecast: mean of months that have records. Clearly labelled as a projection,
-    # never merged into actual earnings totals.
-    monthly_totals = [round(sum(v.values()), 2) for v in months.values()]
-    avg_monthly = round(sum(monthly_totals) / len(monthly_totals), 2) if monthly_totals else 0.0
-    projected_fy = None
-    if fy != "all":
-        try:
-            fy_end = f"{int(fy[:4]) + 1}-03"  # Indian FY ends in March of the following year
-            cur = today_iso()[:7]
-            remaining = [m for m in _months(cur + "-01", fy_end + "-01") if m > cur]
-            projected_fy = round(total + avg_monthly * len(remaining), 2)
-        except (ValueError, IndexError):
-            projected_fy = None
-    forecast = EarningsForecast(
-        average_monthly=avg_monthly, estimated_next_month=avg_monthly,
-        projected_fy_total=projected_fy, months_with_records=len(months),
-        note="Estimate only — the average of your recorded months. It is not actual earnings and not a guarantee.")
     conf_days = sum(r.get("active_days", 0) for r in recs if r["status"] != "ai_extracted")
     return Analytics(
         fy=fy, available_fys=fys, total_earnings=total, confirmed_earnings=confirmed,
@@ -246,7 +289,6 @@ def build_analytics(recs_all: list[dict], fy: str, exclude: set[str] | None = No
             max_days_single_platform=max([p["days"] for p in plat.values()] or [0]),
             note="Engagement credits summarise recorded active days. They are not a determination of eligibility for any scheme.",
         ),
-        forecast=forecast,
         methodology=METHODOLOGY,
     )
 

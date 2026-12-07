@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CopyCheck, CalendarX2, CheckCircle2, Calculator, FileText, RotateCcw, Loader2, ShieldAlert, UploadCloud, ReceiptIndianRupee } from "lucide-react";
+import { AlertTriangle, CopyCheck, CalendarX2, CalendarRange, TrendingDown, CheckCircle2, Calculator, FileText, RotateCcw, Loader2, ShieldAlert, UploadCloud } from "lucide-react";
 import { apiGet, apiPut, apiUpload, errorMessage } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
 import { useI18n, tr } from "@/lib/i18n";
@@ -14,18 +14,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
-const STATUS_LABEL: Record<Discrepancy["status"], string> = {
-  open: "Awaiting review",
-  resolved: "Explained",
-  corrected: "Corrected",
-  dismissed: "Not an issue",
-};
-
 const TYPE_META = {
   earnings_difference: { icon: AlertTriangle, label: "Earnings difference", cls: "text-amber-600 bg-amber-50" },
   possible_duplicate: { icon: CopyCheck, label: "Possible duplicate", cls: "text-emerald-600 bg-emerald-50" },
   possible_missing_record: { icon: CalendarX2, label: "Possible missing record", cls: "text-emerald-700 bg-emerald-50" },
-  unusual_deduction: { icon: ReceiptIndianRupee, label: "Unusual deductions", cls: "text-amber-700 bg-amber-50" },
+  overlapping_period: { icon: CalendarRange, label: "Overlapping periods", cls: "text-stone-700 bg-stone-100" },
+  unusual_deduction: { icon: TrendingDown, label: "Unusual deduction", cls: "text-amber-700 bg-amber-50" },
 } as const;
 
 function Card({ d }: { d: Discrepancy }) {
@@ -36,12 +30,12 @@ function Card({ d }: { d: Discrepancy }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const up = useMutation({
     mutationFn: (file: File) => apiUpload<DocumentOut>(q("/documents"), file),
-    onSuccess: (doc) => { toast.success(tr(`${doc.filename} uploaded — AI is reading it. Review it in My Records.`)); invalidateWorkData(); },
+    onSuccess: (doc) => { toast.success(`${doc.filename} uploaded — AI is reading it. Review it in My Records.`); invalidateWorkData(); },
     onError: (e) => toast.error(errorMessage(e, tr("Upload failed"))),
   });
   const m = useMutation({
     mutationFn: (status: Discrepancy["status"]) => apiPut<Discrepancy>(q(`/discrepancies/${d.id}`), { status, note: note || null }),
-    onSuccess: (r) => { toast.success(tr(r.status === "open" ? "Re-opened" : "Marked as reviewed")); invalidateWorkData(); },
+    onSuccess: (r) => { toast.success(r.status === "open" ? "Re-opened" : "Marked as reviewed"); invalidateWorkData(); },
     onError: (e) => toast.error(errorMessage(e, tr("Could not update"))),
   });
   return (
@@ -57,10 +51,9 @@ function Card({ d }: { d: Discrepancy }) {
         </div>
         <div className="text-right">
           {d.amount > 0 && <div className="font-mono text-2xl font-bold text-stone-900" data-testid={`discrepancy-amount-${d.id}`}>{inr(d.amount)}</div>}
-          <span data-testid={`discrepancy-status-${d.id}`} className={cn("mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold",
-            d.status === "open" ? "bg-amber-100 text-amber-800" : d.status === "resolved" ? "bg-emerald-100 text-emerald-800"
-              : d.status === "corrected" ? "bg-sky-100 text-sky-800" : "bg-stone-100 text-stone-600")}>
-            {tr(STATUS_LABEL[d.status])}
+          <span data-testid={`discrepancy-status-${d.id}`} className={cn("mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize",
+            d.status === "open" ? "bg-amber-100 text-amber-800" : d.status === "resolved" ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-600")}>
+            {tr(d.status === "dismissed" ? "Not an issue" : d.status)}
           </span>
         </div>
       </div>
@@ -93,7 +86,6 @@ function Card({ d }: { d: Discrepancy }) {
               <Button size="sm" onClick={() => m.mutate("resolved")} disabled={m.isPending} className="bg-[#059669] hover:bg-[#065F46]" data-testid={`discrepancy-resolve-${d.id}`}>
                 {m.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />} {t("markResolved")}
               </Button>
-              <Button size="sm" variant="outline" onClick={() => m.mutate("corrected")} disabled={m.isPending} data-testid={`discrepancy-corrected-${d.id}`}>{tr("Mark corrected")}</Button>
               <Button size="sm" variant="outline" onClick={() => m.mutate("dismissed")} disabled={m.isPending} data-testid={`discrepancy-dismiss-${d.id}`}>{t("notAnIssue")}</Button>
             </>
           ) : (
@@ -122,8 +114,8 @@ export default function Reconciliation() {
         <ShieldAlert className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden="true" />
         <p>{tr("These are possible discrepancies found by comparing figures in your own documents. They may have simple explanations (timing, adjustments, extraction errors). KaamKavach never concludes that a platform acted wrongly.")}</p>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {(["earnings_difference", "possible_duplicate", "possible_missing_record", "unusual_deduction"] as const).map((k) => {
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {(["earnings_difference", "possible_duplicate", "possible_missing_record", "overlapping_period", "unusual_deduction"] as const).map((k) => {
           const M = TYPE_META[k];
           const n = (data ?? []).filter((d) => d.type === k && d.status === "open").length;
           return (

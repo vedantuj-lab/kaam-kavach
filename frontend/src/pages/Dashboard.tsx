@@ -7,6 +7,7 @@ import { useWs } from "@/lib/workspace";
 import { useI18n, tr } from "@/lib/i18n";
 import { earningsOf, fmtDate, inr } from "@/lib/format";
 import type { Dashboard as DashboardData } from "@/lib/types";
+import { InsightStrip } from "@/components/Insights";
 import { DocStatusBadge, EmptyState, PageHeader, Panel, Skeleton, StatCard, StatusBadge } from "@/components/kk";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -68,6 +69,8 @@ export default function Dashboard() {
           </>
         )}
       </div>
+
+      <InsightStrip />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Panel title={t("completeness")} testId="completeness-panel" className="lg:col-span-1">

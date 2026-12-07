@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Wallet, CheckCircle2, CalendarDays, Layers, BookOpen, Info, X, Sparkles, FileText } from "lucide-react";
+import { Wallet, CheckCircle2, CalendarDays, Layers, BookOpen, Info, X } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
@@ -10,8 +10,9 @@ import { apiGet } from "@/lib/api";
 import { useWs } from "@/lib/workspace";
 import { useI18n, tr } from "@/lib/i18n";
 import { PLATFORM_COLORS, fmtMonth, inr } from "@/lib/format";
-import type { Analytics as AnalyticsData, InsightsOut } from "@/lib/types";
+import type { Analytics as AnalyticsData } from "@/lib/types";
 import { EmptyState, PageHeader, Panel, Skeleton, StatCard } from "@/components/kk";
+import { FinancialInsights } from "@/components/Insights";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function FySelect({ value, onChange, options, testId }: { value: string; onChange: (v: string) => void; options: string[]; testId: string }) {
@@ -38,11 +39,6 @@ export default function Analytics() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["analytics", ws, fy],
     queryFn: () => apiGet<AnalyticsData>(q(`/analytics?fy=${fy}`)),
-  });
-  const { data: insights } = useQuery({
-    queryKey: ["insights", ws, lang],
-    queryFn: () => apiGet<InsightsOut>(q(`/insights?lang=${lang}`)),
-    staleTime: 60_000,
   });
   const platforms = data?.by_platform.map((p) => p.platform) ?? [];
   const monthly = useMemo(
@@ -80,60 +76,6 @@ export default function Analytics() {
         <p className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs text-stone-700" data-testid="analytics-duplicates-note">
           {tr(`${data.excluded_duplicates} possible duplicate record(s) are counted only once until you review them in Reconciliation.`)}
         </p>
-      )}
-      {data && data.record_count > 0 && (
-        <Panel title={tr("Earnings estimate")} testId="forecast-panel" className="border-dashed">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div>
-              <div className="text-xs font-medium text-stone-500">{tr("Average per recorded month")}</div>
-              <div className="mt-1 font-mono text-xl font-bold text-stone-900" data-testid="forecast-average">{inr(data.forecast.average_monthly)}</div>
-            </div>
-            <div>
-              <div className="text-xs font-medium text-stone-500">{tr("Estimated next month")}</div>
-              <div className="mt-1 font-mono text-xl font-bold text-emerald-700" data-testid="forecast-next-month">{inr(data.forecast.estimated_next_month)}</div>
-            </div>
-            <div>
-              <div className="text-xs font-medium text-stone-500">{tr("Projected financial-year total")}</div>
-              <div className="mt-1 font-mono text-xl font-bold text-stone-900" data-testid="forecast-fy-total">
-                {data.forecast.projected_fy_total != null ? inr(data.forecast.projected_fy_total) : "—"}
-              </div>
-            </div>
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-stone-500" data-testid="forecast-note">
-            {tr(`Based on ${data.forecast.months_with_records} month(s) of your records.`)} {tr(data.forecast.note)}
-          </p>
-        </Panel>
-      )}
-      {insights && insights.insights.length > 0 && (
-        <Panel title={tr("AI work insights")} testId="insights-panel">
-          <p className="mb-4 rounded-xl bg-emerald-50/60 p-3 text-sm leading-relaxed text-stone-700" data-testid="insights-summary">
-            <Sparkles className="mr-1.5 inline size-4 text-emerald-600" aria-hidden="true" />
-            {insights.summary}
-          </p>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {insights.insights.map((i, idx) => (
-              <div key={idx} className="rounded-xl border border-stone-200 bg-stone-50/60 p-4" data-testid={`insight-${idx}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <h4 className="text-sm font-semibold text-stone-900">{tr(i.title)}</h4>
-                  <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500 ring-1 ring-stone-200">
-                    {tr("rule-based")}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-stone-600">{tr(i.body)}</p>
-                {i.sources.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {i.sources.slice(0, 4).map((s) => (
-                      <span key={s} className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2 py-0.5 text-[10px] text-stone-500">
-                        <FileText className="size-2.5" /> {s}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 text-[11px] text-stone-400">{tr("Insights are generated from your own records by fixed rules — they are observations, not predictions or eligibility scores.")}</p>
-        </Panel>
       )}
       {data && data.record_count === 0 ? (
         <EmptyState testId="analytics-empty" title={tr("No records for this period")} body="Upload and confirm documents to see your earnings analytics." />
@@ -208,6 +150,8 @@ export default function Analytics() {
               </ul>
             </Panel>
           </div>
+
+          <FinancialInsights fy={fy} />
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Panel title={`${t("engagement")} ${tr("summary")}`} testId="engagement-panel">

@@ -1,120 +1,105 @@
-"""Personalised work insights — deterministic rules over the worker's real records.
+"""Financial insights — every figure here is a programmed calculation over the worker's own records.
+AI is only used afterwards (lib/ai.summarize_insights) to explain these numbers in plain language."""
 
-Every insight cites the records/sources behind it. These are observations about the
-worker's own documentation, never performance scores, predictions presented as fact,
-or eligibility claims."""
-
+import json
 from collections import defaultdict
 
-from lib.recon import earnings_of, inr
-from models.schemas import Analytics, Discrepancy, Insight
+from lib.recon import _months, _src, earnings_of, in_fy
+from models.schemas import Discrepancy, Forecast, Insights, MonthInsight, PlatformInsight
+
+FORECAST_METHOD = ("Estimate = average earnings of the last {n} month(s) with records ({months}); range = lowest to "
+                   "highest of those months. Records are assigned to the month their period starts. This is an "
+                   "estimate from past records only, not a prediction or guarantee of future income.")
 
 
-def _month_totals(recs: list[dict]) -> dict[str, float]:
-    out: dict[str, float] = defaultdict(float)
+def _rate(ded: float, base: float) -> float | None:
+    return round(ded / base, 4) if base > 0 else None
+
+
+def build_insights(recs_all: list[dict], fy: str, exclude: set[str], disc: list[Discrepancy]) -> Insights:
+    in_year = [r for r in recs_all if in_fy(r, fy)]
+    recs = [r for r in in_year if r["id"] not in exclude]
+    m: dict[str, dict] = defaultdict(lambda: dict(e=0.0, p=0.0, d=0.0, base=0.0, days=0, n=0, conf=0.0,
+                                                  plat=defaultdict(float), src=[]))
+    pl: dict[str, dict] = defaultdict(lambda: dict(e=0.0, d=0.0, base=0.0, days=0, n=0))
     for r in recs:
-        out[r["period_start"][:7]] += earnings_of(r)
-    return dict(sorted(out.items()))
+        e = earnings_of(r)
+        x = m[r["period_start"][:7]]
+        x["e"] += e
+        x["p"] += r.get("net_payout", 0)
+        x["d"] += r["deductions"]
+        x["base"] += r["gross_earnings"] + r["incentives"]
+        x["days"] += r.get("active_days", 0)
+        x["n"] += 1
+        x["conf"] += e if r["status"] in ("worker_confirmed", "officially_verified") else 0
+        x["plat"][r["platform"]] += e
+        x["src"].append(_src(r))
+        y = pl[r["platform"]]
+        y["e"] += e
+        y["d"] += r["deductions"]
+        y["base"] += r["gross_earnings"] + r["incentives"]
+        y["days"] += r.get("active_days", 0)
+        y["n"] += 1
+
+    months: list[MonthInsight] = []
+    prev: MonthInsight | None = None
+    for key in sorted(m):
+        x = m[key]
+        mi = MonthInsight(
+            month=key, earnings=round(x["e"], 2), net_payout=round(x["p"], 2), deductions=round(x["d"], 2),
+            deduction_rate=_rate(x["d"], x["base"]),
+            change_pct=round((x["e"] - prev.earnings) / prev.earnings * 100, 1) if prev and prev.earnings > 0 else None,
+            prev_month=prev.month if prev else None,
+            top_platform=max(x["plat"], key=x["plat"].get) if x["plat"] else "",
+            active_days=x["days"], records=x["n"],
+            confirmed_share=round(x["conf"] / x["e"], 3) if x["e"] > 0 else 0, sources=x["src"],
+        )
+        months.append(mi)
+        prev = mi
+
+    total = sum(y["e"] for y in pl.values())
+    platforms = sorted([PlatformInsight(
+        platform=k, earnings=round(y["e"], 2), share_pct=round(y["e"] / total * 100, 1) if total > 0 else 0,
+        per_active_day=round(y["e"] / y["days"], 2) if y["days"] else None,
+        deduction_rate=_rate(y["d"], y["base"]), records=y["n"]) for k, y in pl.items()], key=lambda p: -p.earnings)
+
+    forecast = None
+    basis = [mi for mi in months if mi.earnings > 0][-3:]
+    if len(basis) >= 2:
+        vals = [b.earnings for b in basis]
+        avg = sum(vals) / len(vals)
+        spread = (max(vals) - min(vals)) / avg if avg else 1
+        conf = "high" if len(vals) >= 3 and spread <= 0.2 else "medium" if len(vals) >= 3 or spread <= 0.35 else "low"
+        nxt = _months(months[-1].month + "-01", "9999-12-01")[1]
+        names = [b.month for b in basis]
+        forecast = Forecast(month=nxt, estimate=round(avg), low=round(min(vals)), high=round(max(vals)),
+                            basis_months=names, confidence=conf,
+                            method=FORECAST_METHOD.format(n=len(vals), months=", ".join(names)))
+
+    ids = {r["id"] for r in in_year}
+    scoped = [d for d in disc if d.status == "open" and (set(d.record_ids) & ids or
+                                                          (not d.record_ids and in_fy({"period_start": d.period + "-01"}, fy)))]
+    return Insights(fy=fy, months=months, platforms=platforms, forecast=forecast,
+                    unusual_deductions=sum(d.type == "unusual_deduction" for d in scoped),
+                    open_findings=len(scoped), excluded_duplicates=len(in_year) - len(recs))
 
 
-def _records_in_months(recs: list[dict], months: set[str]) -> list[str]:
-    return [r["id"] for r in recs if r["period_start"][:7] in months]
-
-
-def compute_insights(recs: list[dict], disc: list[Discrepancy], a: Analytics) -> list[Insight]:
-    """recs: all scoped record dicts; disc: current discrepancies; a: analytics for fy='all'."""
-    if not recs:
-        return []
-    out: list[Insight] = []
-
-    pending = [r for r in recs if r["status"] == "ai_extracted"]
-    if pending:
-        out.append(Insight(
-            kind="action", title=f"{len(pending)} record(s) await your confirmation",
-            body="These were extracted by AI and are not yet counted as confirmed earnings. "
-                 "Review them in My Records to strengthen your evidence.",
-            record_ids=[r["id"] for r in pending],
-            sources=sorted({r.get("source_filename") or "manual entry" for r in pending}),
-            confidence="high"))
-
-    open_disc = [d for d in disc if d.status == "open"]
-    if open_disc:
-        out.append(Insight(
-            kind="action", title=f"{len(open_disc)} item(s) need review in Reconciliation",
-            body="Possible differences, duplicates, unusual deductions or missing months were found. "
-                 "Each shows its calculation and source documents.",
-            record_ids=sorted({rid for d in open_disc for rid in d.record_ids}),
-            sources=sorted({s for d in open_disc for s in d.sources}),
-            confidence="high"))
-
-    months = _month_totals(recs)
-    if len(months) >= 2:
-        ms = list(months)
-        last, prev = ms[-1], ms[-2]
-        if months[prev] > 0:
-            change = round((months[last] - months[prev]) / months[prev] * 100)
-            out.append(Insight(
-                kind="trend",
-                title=f"Earnings {'+' if change >= 0 else ''}{change}% from {prev} to {last}",
-                body=f"{last}: {inr(months[last])} vs {prev}: {inr(months[prev])}, across "
-                     f"{len(_records_in_months(recs, {last}))} and {len(_records_in_months(recs, {prev}))} record(s). "
-                     "This compares only months you have documents for.",
-                record_ids=_records_in_months(recs, {last, prev}),
-                sources=sorted({r.get("source_filename") or "manual entry"
-                                for r in recs if r["period_start"][:7] in {last, prev}}),
-                confidence="high"))
-
-    if a.by_platform:
-        top = a.by_platform[0]
-        share = top.earnings / a.total_earnings * 100 if a.total_earnings else 0
-        second = a.by_platform[1] if len(a.by_platform) > 1 else None
-        if share >= 50:
-            body = f"{top.platform} accounts for {round(share)}% of your recorded earnings ({inr(top.earnings)})."
-        elif second:
-            body = (f"{top.platform} leads with {inr(top.earnings)}; {second.platform} follows with "
-                    f"{inr(second.earnings)}. Diversifying platforms can stabilise monthly income.")
-        else:
-            body = f"{top.platform} is your only recorded platform so far ({inr(top.earnings)})."
-        top_ids = [r["id"] for r in recs if r["platform"] == top.platform]
-        out.append(Insight(kind="comparison", title="Platform-wise earnings",
-                           body=body, record_ids=top_ids,
-                           sources=sorted({r.get("source_filename") or "manual entry" for r in recs
-                                           if r["platform"] == top.platform}),
-                           confidence="high"))
-
-    total_base = sum(r.get("gross_earnings", 0) + r.get("incentives", 0) for r in recs)
-    total_ded = sum(r.get("deductions", 0) for r in recs)
-    if total_base > 0 and total_ded / total_base > 0.10:
-        worst = max(recs, key=lambda r: r.get("deductions", 0) / max(r.get("gross_earnings", 0) + r.get("incentives", 0), 1))
-        out.append(Insight(
-            kind="deduction",
-            title=f"Deductions are {round(total_ded / total_base * 100)}% of your earnings",
-            body=f"Total deductions {inr(total_ded)} on earnings of {inr(total_base)}. "
-                 f"Highest single-record share: {worst['platform']} {worst['period_start']} "
-                 f"({round(worst.get('deductions', 0) / max(worst.get('gross_earnings', 0) + worst.get('incentives', 0), 1) * 100)}%). "
-                 "Check statements for penalties or adjustments you can query.",
-            record_ids=[worst["id"]], sources=[worst.get("source_filename") or "manual entry"],
-            confidence="high"))
-
-    if a.excluded_duplicates:
-        out.append(Insight(
-            kind="gap", title=f"{a.excluded_duplicates} possible duplicate(s) excluded from totals",
-            body="Possible duplicates are counted once until you review them in Reconciliation.",
-            confidence="high"))
-
-    missing = [d for d in open_disc if d.type == "possible_missing_record"]
-    if missing:
-        out.append(Insight(
-            kind="gap",
-            title=f"{len(missing)} month(s) have no statement on record",
-            body="A missing statement does not mean you did not work — the document may not be uploaded yet. "
-                 "Upload it to complete your evidence.",
-            record_ids=sorted({rid for d in missing for rid in d.record_ids}),
-            sources=sorted({s for d in missing for s in d.sources}),
-            confidence="high"))
-
-    return out
-
-
-def fallback_summary(insights: list[Insight]) -> str:
-    return " ".join(i.title.rstrip(".") + "." for i in insights[:3]) or "No insights yet — add records to get started."
+def facts_for_ai(ins: Insights, disc: list[Discrepancy], is_sample: bool) -> str:
+    """Compact, deterministic facts handed to the model; the summary may only restate these."""
+    def r(v: float) -> int:  # whole rupees for the model; the UI shows the exact figures
+        return int(round(v))
+    return json.dumps({
+        "workspace": "SAMPLE (fictional demo data)" if is_sample else "worker's own records",
+        "financial_year": ins.fy,
+        "months": [{"month": x.month, "earnings": r(x.earnings), "net_payout": r(x.net_payout), "deductions": r(x.deductions),
+                    "deduction_rate_pct": round(x.deduction_rate * 100, 1) if x.deduction_rate is not None else None,
+                    "change_pct_vs_prev": x.change_pct, "prev_month": x.prev_month, "top_platform": x.top_platform,
+                    "reviewed_by_worker_pct": round(x.confirmed_share * 100), "sources": x.sources} for x in ins.months],
+        "platforms": [{**p.model_dump(), "earnings": r(p.earnings),
+                       "per_active_day": r(p.per_active_day) if p.per_active_day is not None else None} for p in ins.platforms],
+        "forecast_ESTIMATE_ONLY": ({**ins.forecast.model_dump(), "estimate": r(ins.forecast.estimate), "low": r(ins.forecast.low),
+                                    "high": r(ins.forecast.high)} if ins.forecast else None),
+        "open_findings": [{"type": d.type, "title": d.title, "platform": d.platform, "period": d.period,
+                           "calculation": d.calculation, "sources": d.sources} for d in disc if d.status == "open"],
+        "duplicates_counted_once": ins.excluded_duplicates,
+    }, ensure_ascii=False, sort_keys=True)

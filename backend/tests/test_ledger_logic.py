@@ -243,22 +243,6 @@ def test_build_analytics_excludes_duplicates():
     assert a.excluded_duplicates == 1
 
 
-def test_forecast_is_estimate_only():
-    recs = [
-        rec(id="r1"),
-        rec(id="r2", period_start="2025-05-01", period_end="2025-05-31"),
-    ]
-    a = build_analytics(recs, "2025-26")
-    f = a.forecast
-    assert f.months_with_records == 2
-    assert f.average_monthly == 4400.0
-    assert f.estimated_next_month == 4400.0
-    assert f.projected_fy_total is not None and f.projected_fy_total >= 8800.0
-    # "all" years has no FY boundary, so no projection
-    a_all = build_analytics(recs, "all")
-    assert a_all.forecast.projected_fy_total is None
-
-
 # ---------- smart notifications ----------
 
 async def test_discrepancy_notifications_dedupe(fake_db, monkeypatch):
@@ -290,30 +274,28 @@ async def test_discrepancy_notifications_skip_resolved(fake_db, monkeypatch):
 
 # ---------- insights & retrieval ----------
 
-def test_compute_insights_empty():
-    from lib.insights import compute_insights
-    a = build_analytics([], "all")
-    assert compute_insights([], [], a) == []
+def test_build_insights_empty():
+    from lib.insights import build_insights
+    ins = build_insights([], "all", set(), [])
+    assert ins.months == [] and ins.platforms == [] and ins.forecast is None
 
 
-def test_compute_insights_pending_and_trend():
-    from lib.insights import compute_insights
+def test_build_insights_trend_and_forecast():
+    from lib.insights import build_insights
     recs = [
-        rec(id="r1", status="ai_extracted"),
+        rec(id="r1"),  # April: 4000 + 500 - 100 = 4400
         rec(id="r2", period_start="2025-05-01", period_end="2025-05-31",
             gross_earnings=8000, incentives=0, deductions=0, net_payout=8000),
     ]
-    disc = []
-    a = build_analytics(recs, "all")
-    items = compute_insights(recs, disc, a)
-    kinds = {i.kind for i in items}
-    assert "action" in kinds and "trend" in kinds and "comparison" in kinds
-    trend = next(i for i in items if i.kind == "trend")
-    # April 4400 -> May 8000 = +82%
-    assert "+82%" in trend.title
-    assert set(trend.record_ids) == {"r1", "r2"}
-    pending = next(i for i in items if i.kind == "action")
-    assert pending.record_ids == ["r1"]
+    ins = build_insights(recs, "all", set(), [])
+    assert [m.month for m in ins.months] == ["2025-04", "2025-05"]
+    # (8000 - 4400) / 4400 = +81.8%
+    assert ins.months[1].change_pct == pytest.approx(81.8, abs=0.1)
+    assert ins.months[1].prev_month == "2025-04"
+    # Two positive months is enough for an estimate-only forecast.
+    assert ins.forecast is not None and ins.forecast.month == "2025-06"
+    assert ins.forecast.estimate == pytest.approx(6200, abs=1)
+    assert "estimate" in ins.forecast.method.lower()
 
 
 def test_rank_records_prefers_relevant():
